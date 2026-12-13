@@ -31,3 +31,8 @@ export function closedReason(c: Cohort): 'manual' | 'date' | null {
   if (!isOpen(c)) return 'date';
   return null;
 }
+
+/** 오늘 날짜 YYYY-MM-DD (한국 시간) */
+export function todayKST(now = new Date()): string {
+  return new Date(now.getTime() + 9 * 3600000).toISOString().slice(0, 10);
+}

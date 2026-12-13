@@ -2,19 +2,25 @@
 import { useState, type FormEvent } from 'react';
 import { signInWithEmailAndPassword } from 'firebase/auth';
 import { auth } from '../lib/firebase';
+import { loginError, type FriendlyError } from '../lib/errors';
+import ErrorBox from '../components/ErrorBox';
 
 export default function LoginPage() {
   const [email, setEmail] = useState('');
   const [pw, setPw] = useState('');
-  const [error, setError] = useState('');
+  const [error, setError] = useState<FriendlyError | string | null>(null);
 
   async function handleLogin(e: FormEvent) {
     e.preventDefault();
-    setError('');
+    setError(null);
+    if (!email.trim() || !pw) {
+      setError('이메일과 비밀번호를 모두 넣어 주세요.');
+      return;
+    }
     try {
       await signInWithEmailAndPassword(auth, email.trim(), pw);
     } catch (err) {
-      setError('이메일 또는 비밀번호를 확인해 주세요.');
+      setError(loginError(err));
     }
   }
 
@@ -27,7 +33,7 @@ export default function LoginPage() {
         <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
         <label>비밀번호</label>
         <input type="password" value={pw} onChange={(e) => setPw(e.target.value)} />
-        {error && <div className="error-msg">{error}</div>}
+        <ErrorBox error={error} />
         <button type="submit" className="btn primary full">로그인</button>
       </form>
     </div>

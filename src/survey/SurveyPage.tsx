@@ -5,10 +5,10 @@ import { db } from '../lib/firebase';
 import { QUESTIONS, SCALE, AGES, ATTENDS } from '../config/questions';
 import type { Cohort } from '../lib/types';
 import { isOpen } from '../lib/closing';
-import { surveyError, type FriendlyError } from '../lib/errors';
+import { surveyError, surveyLoadError, type FriendlyError } from '../lib/errors';
 import ErrorBox from '../components/ErrorBox';
 
-type Status = 'loading' | 'notfound' | 'closed' | 'form' | 'done';
+type Status = 'loading' | 'notfound' | 'loaderror' | 'closed' | 'form' | 'done';
 
 function MessageCard({ icon, title, body }: { icon?: string; title: string; body: string }) {
   return (
@@ -33,6 +33,7 @@ export default function SurveyPage() {
   const [wish, setWish] = useState('');
   const [error, setError] = useState<FriendlyError | string | null>(null);
   const [sending, setSending] = useState(false);
+  const [loadErr, setLoadErr] = useState<FriendlyError | null>(null);
 
   useEffect(() => {
     if (!cohortId) {
@@ -53,7 +54,11 @@ export default function SurveyPage() {
         else if (!isOpen(c)) setStatus('closed');
         else setStatus('form');
       })
-      .catch(() => setStatus('notfound'));
+      .catch((err) => {
+        // 회차가 없는 게 아니라 불러오지 못한 경우 (연결·권한 오류)
+        setLoadErr(surveyLoadError(err));
+        setStatus('loaderror');
+      });
   }, [cohortId]);
 
   async function handleSubmit() {
@@ -63,11 +68,28 @@ export default function SurveyPage() {
       return;
     }
     setError(null);
-    if (cohort && !isOpen(cohort)) {
-      setStatus('closed');
+    setSending(true);
+    // 제출 직전에 회차를 다시 읽어, 그 사이 마감됐는지 확인 (팀장 결정 12/13)
+    try {
+      const snap = await getDoc(doc(db, 'cohorts', cohortId!));
+      if (!snap.exists()) {
+        setStatus('notfound');
+        setSending(false);
+        return;
+      }
+      const fresh = { id: snap.id, ...(snap.data() as Omit<Cohort, 'id'>) };
+      setCohort(fresh);
+      if (!isOpen(fresh)) {
+        setStatus('closed');
+        setSending(false);
+        window.scrollTo(0, 0);
+        return;
+      }
+    } catch (e) {
+      setError(surveyError(e, cohort?.org ?? ''));
+      setSending(false);
       return;
     }
-    setSending(true);
     try {
       const data: Record<string, unknown> = { cohortId };
       QUESTIONS.forEach((q) => {
@@ -91,6 +113,17 @@ export default function SurveyPage() {
 
   if (status === 'loading') {
     return <div className="survey-wrap"><p className="center-msg">불러오는 중…</p></div>;
+  }
+  if (status === 'loaderror') {
+    return (
+      <div className="survey-wrap">
+        <div className="card message-card">
+          <h2>설문을 불러오지 못했어요</h2>
+          <ErrorBox error={loadErr} />
+          <button type="button" className="btn primary" onClick={() => window.location.reload()}>새로고침</button>
+        </div>
+      </div>
+    );
   }
   if (status === 'notfound' || !cohort) {
     return <MessageCard title="설문을 찾을 수 없어요" body="받으신 링크가 맞는지 담당자에게 확인해 주세요." />;

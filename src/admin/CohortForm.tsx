@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { collection, addDoc, doc, updateDoc, serverTimestamp } from 'firebase/firestore';
 import { db } from '../lib/firebase';
-import { addDays, closeAtFrom, DEFAULT_CLOSE_DAYS } from '../lib/closing';
+import { addDays, closeAtFrom, DEFAULT_CLOSE_DAYS, todayKST } from '../lib/closing';
 import { adminError, type FriendlyError } from '../lib/errors';
 import ErrorBox from '../components/ErrorBox';
 import type { Cohort } from '../lib/types';
@@ -47,6 +47,11 @@ export default function CohortForm({
     }
     if (closeDate < end) {
       setError('설문 마감일은 종료일과 같거나 뒤여야 해요.');
+      return;
+    }
+    // 「다시 열기」로 들어왔는데 마감일이 오늘보다 앞이면 저장하지 않음 (팀장 결정 12/13)
+    if (mode.kind === 'edit' && mode.notice && closeDate < todayKST()) {
+      setError('마감일이 이미 지나 계속 마감돼요. 다시 열려면 설문 마감일을 오늘이나 그 뒤 날짜로 바꿔 주세요.');
       return;
     }
     setSaving(true);

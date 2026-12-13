@@ -22,7 +22,7 @@ export default function ConfirmDialog({
         <div>{children}</div>
         {typeToConfirm && (
           <>
-            <label>확인을 위해 회차 이름 「{typeToConfirm}」를 써 주세요</label>
+            <label>확인을 위해 아래 회차 이름을 그대로 써 주세요: 「{typeToConfirm}」</label>
             <input value={typed} onChange={(e) => setTyped(e.target.value)} placeholder={typeToConfirm} autoFocus />
           </>
         )}
