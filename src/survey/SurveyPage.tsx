@@ -4,8 +4,11 @@ import { doc, getDoc, collection, addDoc, serverTimestamp } from 'firebase/fires
 import { db } from '../lib/firebase';
 import { QUESTIONS, SCALE, AGES, ATTENDS } from '../config/questions';
 import type { Cohort } from '../lib/types';
+import { isOpen } from '../lib/closing';
+import { surveyError, type FriendlyError } from '../lib/errors';
+import ErrorBox from '../components/ErrorBox';
 
-type Status = 'loading' | 'notfound' | 'form' | 'done';
+type Status = 'loading' | 'notfound' | 'closed' | 'form' | 'done';
 
 function MessageCard({ icon, title, body }: { icon?: string; title: string; body: string }) {
   return (
@@ -28,7 +31,7 @@ export default function SurveyPage() {
   const [attend, setAttend] = useState('');
   const [good, setGood] = useState('');
   const [wish, setWish] = useState('');
-  const [error, setError] = useState('');
+  const [error, setError] = useState<FriendlyError | string | null>(null);
   const [sending, setSending] = useState(false);
 
   useEffect(() => {
@@ -43,9 +46,12 @@ export default function SurveyPage() {
           setStatus('notfound');
           return;
         }
-        setCohort({ id: snap.id, ...(snap.data() as Omit<Cohort, 'id'>) });
+        const c = { id: snap.id, ...(snap.data() as Omit<Cohort, 'id'>) };
+        setCohort(c);
         // 같은 브라우저에서는 한 번만 응답
-        setStatus(localStorage.getItem('done_' + cohortId) ? 'done' : 'form');
+        if (localStorage.getItem('done_' + cohortId)) setStatus('done');
+        else if (!isOpen(c)) setStatus('closed');
+        else setStatus('form');
       })
       .catch(() => setStatus('notfound'));
   }, [cohortId]);
@@ -56,7 +62,11 @@ export default function SurveyPage() {
       setError('별표(*) 문항에 모두 답해 주세요.');
       return;
     }
-    setError('');
+    setError(null);
+    if (cohort && !isOpen(cohort)) {
+      setStatus('closed');
+      return;
+    }
     setSending(true);
     try {
       const data: Record<string, unknown> = { cohortId };
@@ -73,7 +83,7 @@ export default function SurveyPage() {
       setStatus('done');
       window.scrollTo(0, 0);
     } catch (e) {
-      setError('보내지 못했어요. 잠시 뒤 다시 눌러 주세요.');
+      setError(surveyError(e, cohort?.org ?? ''));
     } finally {
       setSending(false);
     }
@@ -84,6 +94,15 @@ export default function SurveyPage() {
   }
   if (status === 'notfound' || !cohort) {
     return <MessageCard title="설문을 찾을 수 없어요" body="받으신 링크가 맞는지 담당자에게 확인해 주세요." />;
+  }
+  if (status === 'closed') {
+    return (
+      <MessageCard
+        icon="🔒"
+        title="마감된 설문이에요"
+        body={`${cohort.org ? cohort.org + ' ' : ''}${cohort.course} ${cohort.round} 설문은 ${cohort.closeDate && !cohort.closed ? cohort.closeDate + '에 ' : ''}마감됐어요. 참여해 주셔서 감사합니다.`}
+      />
+    );
   }
   if (status === 'done') {
     return (
@@ -170,7 +189,7 @@ export default function SurveyPage() {
         <textarea maxLength={200} placeholder="200자까지" value={wish} onChange={(e) => setWish(e.target.value)} />
       </div>
 
-      {error && <div className="error-msg">{error}</div>}
+      <ErrorBox error={error} />
 
       <button type="button" className="submit-btn" onClick={handleSubmit} disabled={sending}>
         {sending ? '보내는 중…' : '제출하기'}

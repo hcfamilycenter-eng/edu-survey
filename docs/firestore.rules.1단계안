@@ -1,0 +1,41 @@
+// 1단계 보안 규칙 안 — 아직 Firebase에 적용하지 않았어요 (12/18 교육 뒤, 변경 전/후 승인 후 적용)
+// 지금 규칙(../firestore.rules)에서 바뀌는 곳: ★ 표시
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAdmin() {
+      return request.auth != null
+        && request.auth.token.email in ['[담당자 이메일]'];
+    }
+    function okScore(v) {
+      return v is int && v >= 1 && v <= 5;
+    }
+    // ★ 회차가 지금 응답을 받는지 (마감하기를 누르지 않았고, 마감 시각 전)
+    function isOpen(id) {
+      let c = get(/databases/$(database)/documents/cohorts/$(id)).data;
+      return c.get('closed', false) != true
+        && (!('closeAt' in c) || request.time < c.closeAt);
+    }
+    match /cohorts/{id} {
+      allow get: if true;          // ★ 회차 하나(설문 링크)는 누구나
+      allow list: if isAdmin();    // ★ 회차 목록은 담당자만
+      allow write: if isAdmin();
+    }
+    match /responses/{id} {
+      allow create: if request.resource.data.keys().hasOnly(
+            ['cohortId', 'q1', 'q2', 'q3', 'q4', 'q5', 'q6',
+             'age', 'attend', 'good', 'wish', 'createdAt'])
+        && exists(/databases/$(database)/documents/cohorts/$(request.resource.data.cohortId))
+        && isOpen(request.resource.data.cohortId)   // ★ 마감 뒤 응답 거부
+        && okScore(request.resource.data.q1) && okScore(request.resource.data.q2)
+        && okScore(request.resource.data.q3) && okScore(request.resource.data.q4)
+        && okScore(request.resource.data.q5) && okScore(request.resource.data.q6)
+        && request.resource.data.age in ['40대 이하', '50대', '60대', '70대', '80대 이상']
+        && request.resource.data.attend in ['모두 참여', '절반 이상', '절반 미만']
+        && request.resource.data.good is string && request.resource.data.good.size() <= 200
+        && request.resource.data.wish is string && request.resource.data.wish.size() <= 200
+        && request.resource.data.createdAt == request.time;
+      allow read, update, delete: if isAdmin();
+    }
+  }
+}

@@ -1,0 +1,33 @@
+// 설문 마감 계산 (한국 시간 기준)
+import { Timestamp } from 'firebase/firestore';
+import type { Cohort } from './types';
+
+/** YYYY-MM-DD 에 날수를 더함 */
+export function addDays(ymd: string, days: number): string {
+  const d = new Date(ymd + 'T00:00:00+09:00');
+  d.setTime(d.getTime() + days * 86400000);
+  const k = new Date(d.getTime() + 9 * 3600000); // 한국 시간으로 읽기
+  return k.toISOString().slice(0, 10);
+}
+
+/** 설문 마감일 기본값 = 종료일 + 7일 */
+export const DEFAULT_CLOSE_DAYS = 7;
+
+/** 설문 마감일 → 마감 시각 (그다음 날 0시, 한국 시간) */
+export function closeAtFrom(closeDate: string): Timestamp {
+  return Timestamp.fromDate(new Date(addDays(closeDate, 1) + 'T00:00:00+09:00'));
+}
+
+/** 지금 응답을 받는지 */
+export function isOpen(c: Cohort, now = new Date()): boolean {
+  if (c.closed) return false;
+  if (c.closeAt && now.getTime() >= c.closeAt.toMillis()) return false;
+  return true;
+}
+
+/** 마감 이유 */
+export function closedReason(c: Cohort): 'manual' | 'date' | null {
+  if (c.closed) return 'manual';
+  if (!isOpen(c)) return 'date';
+  return null;
+}

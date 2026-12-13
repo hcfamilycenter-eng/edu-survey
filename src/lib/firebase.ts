@@ -1,6 +1,7 @@
 import { initializeApp } from 'firebase/app';
 import { getFirestore } from 'firebase/firestore';
 import { getAuth } from 'firebase/auth';
+import { initializeAppCheck, ReCaptchaEnterpriseProvider } from 'firebase/app-check';
 
 // 설정값은 Vercel 환경변수에서 읽어요. (코드에 직접 쓰지 않아요)
 const firebaseConfig = {
@@ -13,6 +14,17 @@ const firebaseConfig = {
 };
 
 const app = initializeApp(firebaseConfig);
+
+// App Check (프로그램을 이용한 대량 응답 차단) — 사이트 키를 환경변수에 넣었을 때만 켜져요
+const siteKey = import.meta.env.VITE_RECAPTCHA_SITE_KEY;
+export const APP_CHECK_ON = Boolean(siteKey);
+if (siteKey) {
+  initializeAppCheck(app, {
+    provider: new ReCaptchaEnterpriseProvider(siteKey),
+    isTokenAutoRefreshEnabled: true,
+  });
+}
+
 export const db = getFirestore(app);
 export const auth = getAuth(app);
 

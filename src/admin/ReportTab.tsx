@@ -1,14 +1,47 @@
-// ④ 결과보고서 (인쇄 A4 한 장)
+// ④ 결과보고서 (인쇄 A4 한 장) — 담당자 의견·개선 계획은 저장돼요
 import { useState } from 'react';
+import { doc, updateDoc, serverTimestamp, Timestamp } from 'firebase/firestore';
 import VBars from '../components/VBars';
+import ErrorBox from '../components/ErrorBox';
+import { db } from '../lib/firebase';
 import { QUESTIONS } from '../config/questions';
 import { avg, fmt1, rateText, todayText, allScores, topRate, nonEmpty } from '../lib/stats';
+import { adminError, type FriendlyError } from '../lib/errors';
 import type { Cohort, SurveyResponse } from '../lib/types';
 
-export default function ReportTab({ cohort, responses }: { cohort: Cohort; responses: SurveyResponse[] }) {
-  // 담당자 의견·개선 계획 — 저장은 1단계 ①에서 추가 예정
-  const [opinion, setOpinion] = useState('');
-  const [plan, setPlan] = useState('');
+function timeText(t?: Timestamp): string {
+  if (!t) return '';
+  const d = t.toDate();
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${d.getMonth() + 1}/${d.getDate()} ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+
+export default function ReportTab({
+  cohort, responses, onSaved,
+}: { cohort: Cohort; responses: SurveyResponse[]; onSaved: (patch: Partial<Cohort>) => void }) {
+  const [opinion, setOpinion] = useState(cohort.reportOpinion ?? '');
+  const [plan, setPlan] = useState(cohort.reportPlan ?? '');
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<FriendlyError | null>(null);
+  const dirty = opinion !== (cohort.reportOpinion ?? '') || plan !== (cohort.reportPlan ?? '');
+
+  async function save() {
+    setSaving(true);
+    setError(null);
+    try {
+      await updateDoc(doc(db, 'cohorts', cohort.id), {
+        reportOpinion: opinion,
+        reportPlan: plan,
+        reportSavedAt: serverTimestamp(),
+      });
+      onSaved({ reportOpinion: opinion, reportPlan: plan, reportSavedAt: Timestamp.now() });
+    } catch (err) {
+      setError(adminError(err, '의견을 저장'));
+    } finally {
+      setSaving(false);
+    }
+  }
+
   const n = responses.length;
   const overall = avg(allScores(responses));
   const capText = cohort.capacity
@@ -24,7 +57,7 @@ export default function ReportTab({ cohort, responses }: { cohort: Cohort; respo
   return (
     <div>
       <div className="report-guide no-print">
-        <span>아래 두 칸에 의견을 쓰고 인쇄를 누른 뒤, 프린터를 PDF로 저장으로 고르면 보고서 파일이 만들어져요.</span>
+        <span>아래 두 칸에 의견을 쓰고 [의견 저장]을 누르세요. 인쇄를 누른 뒤 프린터를 PDF로 저장으로 고르면 보고서 파일이 만들어져요.</span>
         <button className="btn primary" onClick={() => window.print()}>인쇄 / PDF 저장</button>
       </div>
 
@@ -71,6 +104,16 @@ export default function ReportTab({ cohort, responses }: { cohort: Cohort; respo
 
         <h2 className="report-h">4. 개선 계획</h2>
         <textarea className="report-text" placeholder="다음 회차에 바꿀 점을 써 주세요." value={plan} onChange={(e) => setPlan(e.target.value)} />
+
+        <div className="btn-row save-row no-print">
+          <button className="btn primary" onClick={save} disabled={saving || !dirty}>{saving ? '저장 중…' : '의견 저장'}</button>
+          {dirty ? (
+            <span className="unsaved">저장하지 않은 내용이 있어요</span>
+          ) : cohort.reportSavedAt ? (
+            <span className="saved">✔ 저장했어요 · {timeText(cohort.reportSavedAt)}</span>
+          ) : null}
+        </div>
+        <div className="no-print"><ErrorBox error={error} /></div>
 
         <div className="report-sign">작성일 {todayText()} · 담당자 ____________ (인)</div>
       </div>
