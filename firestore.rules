@@ -1,33 +1,48 @@
-// Firestore 보안 규칙 — Firebase survey-demo2 콘솔에 지금 붙어 있는 규칙 (2026-12-13 15:36 콘솔에서 읽음)
+// Firestore 보안 규칙 — Firebase survey-demo2 콘솔에 지금 붙어 있는 규칙 (2026-12-13 19:30 게시, docs/firestore.rules.운영용과 같음)
 // ※ 공개 저장소라 담당자 이메일은 [담당자 이메일]로 가려 적었어요. 실제 값은 콘솔에만 있어요.
 // ※ 이 파일을 바꿔도 Firebase에는 자동으로 적용되지 않아요. 바꿀 때는 변경 전/후를 보여 드리고 승인받은 뒤 콘솔에 붙여요.
-// ※ 바뀔 예정: 1단계 ③ cohorts 읽기를 get(누구나)/list(담당자만)로 나눔, 3단계 담당자 이메일 대신 담당자 명단
+// ※ 이전 규칙(15:36에 읽은 옛 규칙)은 콘솔 「규칙 기록」의 12/13 14:37 버전에 남아 있어요.
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // 담당자인지 (로그인 + 담당자 이메일)
     function isAdmin() {
       return request.auth != null
         && request.auth.token.email in ['[담당자 이메일]'];
     }
-    // 점수는 1~5 정수
     function okScore(v) {
       return v is int && v >= 1 && v <= 5;
     }
-    // 회차: 읽기는 누구나(목록 포함), 쓰기는 담당자만
+    // ★ 보강 문항(q7~q10)은 있으면 1~5점이어야 함 (리허설 앱처럼 없는 응답도 받음)
+    function okOptScore(d, k) {
+      return !(k in d) || okScore(d[k]);
+    }
+    // ★ 회차가 지금 응답을 받는지 (마감하기를 누르지 않았고, 마감 시각 전)
+    function isOpen(id) {
+      let c = get(/databases/$(database)/documents/cohorts/$(id)).data;
+      return c.get('closed', false) != true
+        && (!('closeAt' in c) || request.time < c.closeAt);
+    }
     match /cohorts/{id} {
-      allow read: if true;
+      allow get: if true;          // ★ 회차 하나(설문 링크)는 누구나
+      allow list: if isAdmin();    // ★ 회차 목록은 담당자만
       allow write: if isAdmin();
     }
-    // 응답: 만들기는 형식 검사 통과 시 누구나, 읽기·수정·삭제는 담당자만
     match /responses/{id} {
       allow create: if request.resource.data.keys().hasOnly(
             ['cohortId', 'q1', 'q2', 'q3', 'q4', 'q5', 'q6',
+             'q7', 'q8', 'q9', 'q10', 'channel', 'nextCourse',   // ★ 보강 칸
              'age', 'attend', 'good', 'wish', 'createdAt'])
         && exists(/databases/$(database)/documents/cohorts/$(request.resource.data.cohortId))
+        && isOpen(request.resource.data.cohortId)   // ★ 마감 뒤 응답 거부
         && okScore(request.resource.data.q1) && okScore(request.resource.data.q2)
         && okScore(request.resource.data.q3) && okScore(request.resource.data.q4)
         && okScore(request.resource.data.q5) && okScore(request.resource.data.q6)
+        && okOptScore(request.resource.data, 'q7') && okOptScore(request.resource.data, 'q8')   // ★
+        && okOptScore(request.resource.data, 'q9') && okOptScore(request.resource.data, 'q10')  // ★
+        && (!('channel' in request.resource.data)                                              // ★
+            || request.resource.data.channel in ['센터 안내', '문자·카톡', '지인 소개', '기타'])
+        && (!('nextCourse' in request.resource.data)                                           // ★
+            || (request.resource.data.nextCourse is string && request.resource.data.nextCourse.size() <= 200))
         && request.resource.data.age in ['40대 이하', '50대', '60대', '70대', '80대 이상']
         && request.resource.data.attend in ['모두 참여', '절반 이상', '절반 미만']
         && request.resource.data.good is string && request.resource.data.good.size() <= 200

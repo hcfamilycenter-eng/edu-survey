@@ -1,5 +1,5 @@
-// 운영용 Firebase 보안 규칙 (12/13 교육 전 납품) — 운영용 Firebase에만 적용, survey-demo2(시험용)에는 적용하지 않아요
-// 적용 전 변경 전/후를 보여 드리고 승인받아요. [담당자 이메일]은 콘솔에 붙일 때만 실제 주소로 바꿔요(공개 저장소라 여기엔 안 적음).
+// Firestore 보안 규칙 — survey-demo2에 게시(12/13 19:30, 팀장 승인 19:27). 납품용 앱 edu-survey가 이 규칙을 씀
+// [담당자 이메일]은 공개 저장소라 가려 적었어요(실제 값은 콘솔에만). 바꿀 때는 변경 전/후를 보여 드리고 승인받아요. 되돌리기: 콘솔 규칙 기록의 12/13 14:37 버전
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
