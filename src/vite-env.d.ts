@@ -13,6 +13,8 @@ interface ImportMetaEnv {
   readonly VITE_ADMIN_CONTACT?: string;
   /** App Check reCAPTCHA Enterprise 사이트 키 (없으면 App Check 꺼짐) */
   readonly VITE_RECAPTCHA_SITE_KEY?: string;
+  /** 'on' 이면 설문에 모국어 고르기·번역을 보여 줌 (번역 원어민 검수 뒤 켬, 없으면 꺼짐) */
+  readonly VITE_SHOW_LANG?: string;
 }
 
 interface ImportMeta {

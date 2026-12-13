@@ -4,7 +4,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { doc, getDoc, collection, addDoc, serverTimestamp } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import { QUESTIONS, SCALE, AGES, ATTENDS, CHANNELS } from '../config/questions';
-import { TRANSLATIONS, LANG_ORDER, detectLang, type LangCode } from '../config/i18n';
+import { TRANSLATIONS, LANG_ORDER, SHOW_LANG, detectLang, type LangCode } from '../config/i18n';
 import type { Cohort } from '../lib/types';
 import { isOpen } from '../lib/closing';
 import { surveyError, surveyLoadError, type FriendlyError } from '../lib/errors';
@@ -45,7 +45,7 @@ export default function SurveyPage() {
   const [sending, setSending] = useState(false);
   const [loadErr, setLoadErr] = useState<FriendlyError | null>(null);
   // 휴대폰 언어로 미리 골라 둠 (바꿀 수 있음)
-  const [lang, setLang] = useState<LangCode | ''>(() => detectLang());
+  const [lang, setLang] = useState<LangCode | ''>(() => (SHOW_LANG ? detectLang() : ''));
   const L = lang ? TRANSLATIONS[lang] : null;
 
   useEffect(() => {
@@ -178,6 +178,7 @@ export default function SurveyPage() {
 
   return (
     <div className="survey-wrap">
+      {SHOW_LANG && (
       <div className="lang-card">
         <div className="q-title">모국어를 고르세요<Tr>{L?.pick}</Tr></div>
         <div className="lang-row" role="group" aria-label="모국어 고르기">
@@ -189,6 +190,7 @@ export default function SurveyPage() {
           ))}
         </div>
       </div>
+      )}
 
       <header className="survey-head">
         <div className="survey-org">{cohort.org || '우리 기관'}</div>

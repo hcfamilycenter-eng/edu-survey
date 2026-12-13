@@ -26,6 +26,9 @@ export interface Translation {
   required: string;
 }
 
+/** 모국어 표시를 켤지 (Vercel 환경변수 VITE_SHOW_LANG=on). 12/13 납품은 꺼 둠 — 번역 원어민 검수 뒤 켬 */
+export const SHOW_LANG = import.meta.env.VITE_SHOW_LANG === 'on';
+
 /** 언어 고르기 버튼 순서 */
 export const LANG_ORDER: LangCode[] = ['vi', 'zh', 'en', 'tl', 'km', 'ja', 'th', 'ru'];
 
