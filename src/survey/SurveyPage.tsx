@@ -77,6 +77,11 @@ export default function SurveyPage() {
       });
   }, [cohortId]);
 
+  // 브라우저 탭 제목도 그 회차 과정명을 따름
+  useEffect(() => {
+    if (cohort) document.title = `${cohort.course} 만족도 조사`;
+  }, [cohort]);
+
   async function handleSubmit() {
     const allScored = QUESTIONS.every((q) => answers[q.id]);
     if (!allScored || !age || !attend || !channel) {

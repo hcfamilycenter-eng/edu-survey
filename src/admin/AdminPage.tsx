@@ -17,6 +17,9 @@ import StatsTab from './StatsTab';
 import TextTab from './TextTab';
 import ReportTab from './ReportTab';
 
+/** 관리 화면 공통 이름 (과정에 매이지 않음) */
+export const ADMIN_TITLE = '교육 만족도 조사 관리';
+
 const TABS = ['① 링크·QR·카톡', '② 통계', '③ 주관식', '④ 결과보고서'];
 
 export default function AdminPage() {
@@ -31,6 +34,14 @@ export default function AdminPage() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => onAuthStateChanged(auth, (u) => setUser(u)), []);
+
+  // 브라우저 탭 제목: 관리 화면은 공통 이름, ④ 결과보고서를 볼 때는 그 회차 과정명 (PDF로 저장할 때 파일 이름이 됨)
+  const titleCohort = cohorts.find((c) => c.id === selectedId);
+  useEffect(() => {
+    document.title = tab === 4 && titleCohort && !form
+      ? `${titleCohort.course} ${titleCohort.round} 만족도 조사 결과보고`
+      : ADMIN_TITLE;
+  }, [tab, titleCohort, form]);
 
   async function loadCohorts(selectAfter?: string) {
     try {
@@ -117,7 +128,7 @@ export default function AdminPage() {
     <div className="admin">
       {IS_TEST && <div className="test-band no-print">시험용 앱이에요 · 실제 이용자 응답을 받지 마세요</div>}
       <header className="admin-bar no-print">
-        <div className="admin-title">정리수납 만족도 조사 관리</div>
+        <div className="admin-title">{ADMIN_TITLE}</div>
         <div className="admin-user">
           <span>{user.email}</span>
           <button className="btn small light" onClick={() => signOut(auth)}>로그아웃</button>

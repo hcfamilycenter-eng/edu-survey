@@ -27,7 +27,7 @@ export default function LoginPage() {
   return (
     <div className="login-wrap">
       <form className="card login-card" onSubmit={handleLogin}>
-        <h1>만족도 조사 관리</h1>
+        <h1>교육 만족도 조사 관리</h1>
         <p className="muted">담당자만 들어올 수 있어요.</p>
         <label>담당자 이메일</label>
         <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} />

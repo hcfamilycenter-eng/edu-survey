@@ -18,7 +18,7 @@ export default function CohortForm({
   const src = mode.kind === 'new' ? null : mode.cohort;
   const isEdit = mode.kind === 'edit';
   const [org, setOrg] = useState(src?.org ?? '');
-  const [course, setCourse] = useState(src?.course ?? '정리수납 교육');
+  const [course, setCourse] = useState(src?.course ?? '');
   const [round, setRound] = useState(isEdit ? src!.round : '');
   const [start, setStart] = useState(isEdit ? src!.start : '');
   const [end, setEnd] = useState(isEdit ? src!.end : '');
@@ -96,7 +96,7 @@ export default function CohortForm({
         </div>
         <div>
           <label>과정명 <span className="req">*</span></label>
-          <input value={course} onChange={(e) => setCourse(e.target.value)} />
+          <input placeholder="예: 정리수납 교육" value={course} onChange={(e) => setCourse(e.target.value)} />
         </div>
         <div>
           <label>회차 이름 <span className="req">*</span></label>
