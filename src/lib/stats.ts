@@ -1,5 +1,6 @@
-// 통계 계산 — 리허설 앱(servey-demo2)과 계산 방법이 같아야 해요.
-import { QUESTIONS } from '../config/questions';
+// 통계 계산 — 처음 6문항은 리허설 앱과 계산 방법이 같아야 해요.
+// 보강 전 응답에는 q7~q10이 없어요 → 그 문항은 「답한 사람만」으로 평균을 내요.
+import { QUESTIONS, type QuestionId } from '../config/questions';
 import type { SurveyResponse } from './types';
 
 export function avg(list: number[]): number {
@@ -23,24 +24,40 @@ export function todayText(): string {
   return `${d.getFullYear()}. ${d.getMonth() + 1}. ${d.getDate()}.`;
 }
 
-/** 한 사람의 6문항 평균 */
-export function personAvg(r: SurveyResponse): number {
-  return avg(QUESTIONS.map((q) => r[q.id]));
-}
-
-/** 모든 응답의 모든 문항 점수 */
-export function allScores(responses: SurveyResponse[]): number[] {
+/** 한 문항에 실제로 답한 점수만 (보강 전 응답의 빈 문항은 빠짐) */
+export function scoresOf(responses: SurveyResponse[], id: QuestionId): number[] {
   const out: number[] = [];
-  responses.forEach((r) => QUESTIONS.forEach((q) => out.push(r[q.id])));
+  responses.forEach((r) => {
+    const v = r[id];
+    if (typeof v === 'number') out.push(v);
+  });
   return out;
 }
 
-/** 4~5점 비율 (%) — 리허설 앱과 같이 응답 수로 나눔 */
-export function topRate(values: number[], n: number): number {
-  return Math.round((values.filter((v) => v >= 4).length / n) * 100);
+/** 한 사람의 평균 — 그 사람이 답한 문항만 */
+export function personAvg(r: SurveyResponse): number {
+  const vals: number[] = [];
+  QUESTIONS.forEach((q) => {
+    const v = r[q.id];
+    if (typeof v === 'number') vals.push(v);
+  });
+  return avg(vals);
+}
+
+/** 모든 응답의 모든 문항 점수 (답한 것만) */
+export function allScores(responses: SurveyResponse[]): number[] {
+  const out: number[] = [];
+  QUESTIONS.forEach((q) => out.push(...scoresOf(responses, q.id)));
+  return out;
+}
+
+/** 4~5점 비율 (%) — 그 문항에 답한 사람 수로 나눔 */
+export function topRate(values: number[]): number {
+  if (values.length === 0) return 0;
+  return Math.round((values.filter((v) => v >= 4).length / values.length) * 100);
 }
 
 /** 주관식 중 빈칸을 뺀 목록 */
-export function nonEmpty(list: string[]): string[] {
-  return list.filter((t) => t && t.trim());
+export function nonEmpty(list: (string | undefined)[]): string[] {
+  return list.filter((t): t is string => Boolean(t && t.trim()));
 }

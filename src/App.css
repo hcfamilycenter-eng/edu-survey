@@ -235,3 +235,23 @@ input {
 .unsaved { font-size: 15px; color: #b45309; font-weight: bold; }
 .save-row { align-items: center; }
 .info-msg { background: #fef9c3; border-radius: 10px; padding: 10px 14px; margin: 10px 0; font-size: 16px; }
+
+/* ===== ⑦ 보강 문항·모국어 표시 (12/13) ===== */
+.lang-card { background: #fff; border-radius: 14px; padding: 14px 16px; margin-bottom: 14px; }
+.lang-card .q-title { margin-bottom: 8px; }
+.lang-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.lang-row .pill { padding: 6px 12px; font-size: 15px; }
+.tr { display: block; color: #0f766e; font-size: 15px; font-weight: normal; line-height: 1.45; margin-top: 3px; }
+.scale-btn .tr { font-size: 11px; margin-top: 2px; color: inherit; opacity: 0.85; word-break: keep-all; }
+.pill .tr { font-size: 12px; margin: 0; color: inherit; opacity: 0.85; }
+.notice .tr { margin-top: 6px; }
+.error-msg .tr { color: inherit; font-size: 14px; }
+.report-note { font-size: 12px; color: #6b7280; margin: 4px 0 0; }
+.report-next { font-size: 14px; margin: 8px 0 0; }
+.report-two .vbar-label { word-break: keep-all; }
+@media print {
+  .report-table.small th, .report-table.small td { font-size: 11px; padding: 2px 6px; }
+  .report-two .vbar-label, .report-two .vbar-value { font-size: 10px; }
+  .report-note { font-size: 10px; }
+  .report-next { font-size: 11px; margin-top: 6px; }
+}

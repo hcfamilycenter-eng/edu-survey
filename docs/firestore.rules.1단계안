@@ -1,4 +1,5 @@
-// 1단계 보안 규칙 안 — 아직 Firebase에 적용하지 않았어요 (12/18 교육 뒤, 변경 전/후 승인 후 적용)
+// 1단계 보안 규칙 안 (⑦ 보강 문항 포함) — 아직 Firebase에 적용하지 않았어요
+// 12/18 교육 뒤, 변경 전/후를 보여 드리고 승인받은 뒤 적용해요.
 // 지금 규칙(../firestore.rules)에서 바뀌는 곳: ★ 표시
 rules_version = '2';
 service cloud.firestore {
@@ -9,6 +10,10 @@ service cloud.firestore {
     }
     function okScore(v) {
       return v is int && v >= 1 && v <= 5;
+    }
+    // ★ 보강 문항(q7~q10)은 있으면 1~5점이어야 함 (리허설 앱처럼 없는 응답도 받음)
+    function okOptScore(d, k) {
+      return !(k in d) || okScore(d[k]);
     }
     // ★ 회차가 지금 응답을 받는지 (마감하기를 누르지 않았고, 마감 시각 전)
     function isOpen(id) {
@@ -24,12 +29,19 @@ service cloud.firestore {
     match /responses/{id} {
       allow create: if request.resource.data.keys().hasOnly(
             ['cohortId', 'q1', 'q2', 'q3', 'q4', 'q5', 'q6',
+             'q7', 'q8', 'q9', 'q10', 'channel', 'nextCourse',   // ★ 보강 칸
              'age', 'attend', 'good', 'wish', 'createdAt'])
         && exists(/databases/$(database)/documents/cohorts/$(request.resource.data.cohortId))
         && isOpen(request.resource.data.cohortId)   // ★ 마감 뒤 응답 거부
         && okScore(request.resource.data.q1) && okScore(request.resource.data.q2)
         && okScore(request.resource.data.q3) && okScore(request.resource.data.q4)
         && okScore(request.resource.data.q5) && okScore(request.resource.data.q6)
+        && okOptScore(request.resource.data, 'q7') && okOptScore(request.resource.data, 'q8')   // ★
+        && okOptScore(request.resource.data, 'q9') && okOptScore(request.resource.data, 'q10')  // ★
+        && (!('channel' in request.resource.data)                                              // ★
+            || request.resource.data.channel in ['센터 안내', '문자·카톡', '지인 소개', '기타'])
+        && (!('nextCourse' in request.resource.data)                                           // ★
+            || (request.resource.data.nextCourse is string && request.resource.data.nextCourse.size() <= 200))
         && request.resource.data.age in ['40대 이하', '50대', '60대', '70대', '80대 이상']
         && request.resource.data.attend in ['모두 참여', '절반 이상', '절반 미만']
         && request.resource.data.good is string && request.resource.data.good.size() <= 200

@@ -34,19 +34,29 @@ export interface Cohort {
 export interface SurveyResponse {
   id: string;
   cohortId: string;
+  /** 처음 6문항 (모든 응답에 있음) */
   q1: number;
   q2: number;
   q3: number;
   q4: number;
   q5: number;
   q6: number;
+  /** 12/13 보강 문항 — 보강 전 응답(예: 2026년 1회기 2건)에는 없음 */
+  q7?: number;
+  q8?: number;
+  q9?: number;
+  q10?: number;
   /** 연령대 */
   age: string;
   /** 참여 정도 */
   attend: string;
+  /** 13번 이 교육을 어떻게 알게 되셨나요? — 보강 전 응답에는 없음 */
+  channel?: string;
   /** 좋았던 점 */
   good: string;
   /** 바라는 점 */
   wish: string;
+  /** 16번 다음에 배우고 싶은 교육 — 보강 전 응답에는 없음 */
+  nextCourse?: string;
   createdAt?: Timestamp;
 }

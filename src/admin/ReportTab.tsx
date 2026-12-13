@@ -5,7 +5,7 @@ import VBars from '../components/VBars';
 import ErrorBox from '../components/ErrorBox';
 import { db } from '../lib/firebase';
 import { QUESTIONS } from '../config/questions';
-import { avg, fmt1, rateText, todayText, allScores, topRate, nonEmpty } from '../lib/stats';
+import { avg, fmt1, rateText, todayText, allScores, topRate, nonEmpty, scoresOf } from '../lib/stats';
 import { adminError, type FriendlyError } from '../lib/errors';
 import type { Cohort, SurveyResponse } from '../lib/types';
 
@@ -48,9 +48,11 @@ export default function ReportTab({
     ? `${n}명 (정원 ${cohort.capacity}명, 응답률 ${rateText(n, cohort.capacity)})`
     : `${n}명`;
   const qRows = QUESTIONS.map((q) => {
-    const list = responses.map((r) => r[q.id]);
-    return { q, a: avg(list), top: topRate(list, n) };
+    const list = scoresOf(responses, q.id);
+    return { q, cnt: list.length, a: avg(list), top: topRate(list) };
   });
+  const hasOld = qRows.some((row) => row.cnt < n);
+  const nexts = nonEmpty(responses.map((r) => r.nextCourse)).slice(0, 3);
   const goods = nonEmpty(responses.map((r) => r.good)).slice(0, 4);
   const wishes = nonEmpty(responses.map((r) => r.wish)).slice(0, 4);
 
@@ -80,12 +82,18 @@ export default function ReportTab({
             <thead><tr><th>문항</th><th>평균</th><th>4~5점 비율</th></tr></thead>
             <tbody>
               {qRows.map((row) => (
-                <tr key={row.q.id}><td>{row.q.short}</td><td>{fmt1(row.a)}</td><td>{row.top}%</td></tr>
+                <tr key={row.q.id}>
+                  <td>{row.q.short}{row.cnt < n && row.cnt > 0 ? ` (${row.cnt}명)` : ''}</td>
+                  <td>{row.cnt ? fmt1(row.a) : '-'}</td>
+                  <td>{row.cnt ? row.top + '%' : '-'}</td>
+                </tr>
               ))}
             </tbody>
           </table>
-          <VBars items={qRows.map((row) => ({ label: row.q.short, value: row.a, text: fmt1(row.a) }))} max={5} />
+          <VBars items={qRows.map((row) => ({ label: row.q.short, value: row.cnt ? row.a : 0, text: row.cnt ? fmt1(row.a) : '-' }))} max={5} />
         </div>
+
+        {hasOld && <p className="report-note">※ ( )안 사람 수: 문항 보강(12/13) 전 응답은 새 문항에 답이 없어 답한 사람만으로 계산함</p>}
 
         <h2 className="report-h">2. 이용자 의견</h2>
         <div className="report-two">
@@ -98,6 +106,9 @@ export default function ReportTab({
             {wishes.length === 0 ? <p>-</p> : <ul>{wishes.map((t, i) => <li key={i}>{t}</li>)}</ul>}
           </div>
         </div>
+        {nexts.length > 0 && (
+          <p className="report-next"><b>다음에 배우고 싶은 교육:</b> {nexts.join(' · ')}</p>
+        )}
 
         <h2 className="report-h">3. 담당자 의견</h2>
         <textarea className="report-text" placeholder="결과를 보고 느낀 점을 써 주세요." value={opinion} onChange={(e) => setOpinion(e.target.value)} />

@@ -1,8 +1,10 @@
 // 설문 화면 (이용자) — 주소: /?c=회차번호
-import { useEffect, useState } from 'react';
+// 맨 위에서 모국어를 고르면 한국어 아래에 그 언어가 작게 함께 보여요. (응답에는 언어를 기록하지 않아요)
+import { useEffect, useState, type ReactNode } from 'react';
 import { doc, getDoc, collection, addDoc, serverTimestamp } from 'firebase/firestore';
 import { db } from '../lib/firebase';
-import { QUESTIONS, SCALE, AGES, ATTENDS } from '../config/questions';
+import { QUESTIONS, SCALE, AGES, ATTENDS, CHANNELS } from '../config/questions';
+import { TRANSLATIONS, LANG_ORDER, detectLang, type LangCode } from '../config/i18n';
 import type { Cohort } from '../lib/types';
 import { isOpen } from '../lib/closing';
 import { surveyError, surveyLoadError, type FriendlyError } from '../lib/errors';
@@ -22,6 +24,12 @@ function MessageCard({ icon, title, body }: { icon?: string; title: string; body
   );
 }
 
+/** 모국어 한 줄 (고른 언어가 없으면 아무것도 안 보임) */
+function Tr({ children }: { children?: ReactNode }) {
+  if (!children) return null;
+  return <span className="tr">{children}</span>;
+}
+
 export default function SurveyPage() {
   const cohortId = new URLSearchParams(window.location.search).get('c');
   const [status, setStatus] = useState<Status>('loading');
@@ -29,11 +37,16 @@ export default function SurveyPage() {
   const [answers, setAnswers] = useState<Record<string, number>>({});
   const [age, setAge] = useState('');
   const [attend, setAttend] = useState('');
+  const [channel, setChannel] = useState('');
   const [good, setGood] = useState('');
   const [wish, setWish] = useState('');
+  const [nextCourse, setNextCourse] = useState('');
   const [error, setError] = useState<FriendlyError | string | null>(null);
   const [sending, setSending] = useState(false);
   const [loadErr, setLoadErr] = useState<FriendlyError | null>(null);
+  // 휴대폰 언어로 미리 골라 둠 (바꿀 수 있음)
+  const [lang, setLang] = useState<LangCode | ''>(() => detectLang());
+  const L = lang ? TRANSLATIONS[lang] : null;
 
   useEffect(() => {
     if (!cohortId) {
@@ -63,8 +76,8 @@ export default function SurveyPage() {
 
   async function handleSubmit() {
     const allScored = QUESTIONS.every((q) => answers[q.id]);
-    if (!allScored || !age || !attend) {
-      setError('별표(*) 문항에 모두 답해 주세요.');
+    if (!allScored || !age || !attend || !channel) {
+      setError('별표(*) 문항에 모두 답해 주세요.' + (L ? ' / ' + L.required : ''));
       return;
     }
     setError(null);
@@ -97,8 +110,10 @@ export default function SurveyPage() {
       });
       data.age = age;
       data.attend = attend;
+      data.channel = channel;
       data.good = good.slice(0, 200);
       data.wish = wish.slice(0, 200);
+      data.nextCourse = nextCourse.slice(0, 200);
       data.createdAt = serverTimestamp();
       await addDoc(collection(db, 'responses'), data);
       localStorage.setItem('done_' + cohortId, '1');
@@ -147,8 +162,34 @@ export default function SurveyPage() {
     );
   }
 
+  const ph = '200자까지' + (L ? ' · ' + L.placeholder : '');
+  const choice = (
+    list: string[], trList: string[] | undefined, value: string, set: (v: string) => void,
+  ) => (
+    <div className="pill-row">
+      {list.map((a, j) => (
+        <button type="button" key={a} className={'pill' + (value === a ? ' selected' : '')} onClick={() => set(a)}>
+          {a}
+          <Tr>{trList?.[j]}</Tr>
+        </button>
+      ))}
+    </div>
+  );
+
   return (
     <div className="survey-wrap">
+      <div className="lang-card">
+        <div className="q-title">모국어를 고르세요<Tr>{L?.pick}</Tr></div>
+        <div className="lang-row" role="group" aria-label="모국어 고르기">
+          <button type="button" className={'pill' + (lang === '' ? ' selected' : '')} onClick={() => setLang('')}>한국어만</button>
+          {LANG_ORDER.map((k) => (
+            <button type="button" key={k} lang={k} className={'pill' + (lang === k ? ' selected' : '')} onClick={() => setLang(k)}>
+              {TRANSLATIONS[k].name}
+            </button>
+          ))}
+        </div>
+      </div>
+
       <header className="survey-head">
         <div className="survey-org">{cohort.org || '우리 기관'}</div>
         <h1>{cohort.course} 만족도 조사</h1>
@@ -159,13 +200,15 @@ export default function SurveyPage() {
 
       <div className="notice">
         이름·전화번호는 묻지 않아요(익명). 응답은 교육을 좋게 만드는 데만 쓰고, 사업이 끝나면 1년 뒤
-        지워요. 1분이면 끝나요.
+        지워요. 2분이면 끝나요.
+        <Tr>{L?.notice}</Tr>
       </div>
 
       {QUESTIONS.map((q, i) => (
         <div className="card q-card" key={q.id}>
           <div className="q-title">
             {i + 1}. {q.text} <span className="req">*</span>
+            <Tr>{L?.q[q.id]}</Tr>
           </div>
           <div className="scale-row">
             {SCALE.map((label, idx) => {
@@ -179,6 +222,7 @@ export default function SurveyPage() {
                 >
                   <span className="scale-num">{value}</span>
                   <span className="scale-label">{label}</span>
+                  <Tr>{L?.scale[idx]}</Tr>
                 </button>
               );
             })}
@@ -187,45 +231,39 @@ export default function SurveyPage() {
       ))}
 
       <div className="card q-card">
-        <div className="q-title">
-          7. 연령대를 골라 주세요. <span className="req">*</span>
-        </div>
-        <div className="pill-row">
-          {AGES.map((a) => (
-            <button type="button" key={a} className={'pill' + (age === a ? ' selected' : '')} onClick={() => setAge(a)}>
-              {a}
-            </button>
-          ))}
-        </div>
+        <div className="q-title">11. 연령대를 골라 주세요. <span className="req">*</span><Tr>{L?.ageQ}</Tr></div>
+        {choice(AGES, L?.ages, age, setAge)}
       </div>
 
       <div className="card q-card">
-        <div className="q-title">
-          8. 교육에 얼마나 참여하셨나요? <span className="req">*</span>
-        </div>
-        <div className="pill-row">
-          {ATTENDS.map((a) => (
-            <button type="button" key={a} className={'pill' + (attend === a ? ' selected' : '')} onClick={() => setAttend(a)}>
-              {a}
-            </button>
-          ))}
-        </div>
+        <div className="q-title">12. 교육에 얼마나 참여하셨나요? <span className="req">*</span><Tr>{L?.attendQ}</Tr></div>
+        {choice(ATTENDS, L?.attends, attend, setAttend)}
       </div>
 
       <div className="card q-card">
-        <div className="q-title">9. 좋았던 점을 자유롭게 써 주세요.</div>
-        <textarea maxLength={200} placeholder="200자까지" value={good} onChange={(e) => setGood(e.target.value)} />
+        <div className="q-title">13. 이 교육을 어떻게 알게 되셨나요? <span className="req">*</span><Tr>{L?.channelQ}</Tr></div>
+        {choice(CHANNELS, L?.channels, channel, setChannel)}
       </div>
 
       <div className="card q-card">
-        <div className="q-title">10. 바라는 점이나 아쉬웠던 점을 써 주세요.</div>
-        <textarea maxLength={200} placeholder="200자까지" value={wish} onChange={(e) => setWish(e.target.value)} />
+        <div className="q-title">14. 좋았던 점을 자유롭게 써 주세요.<Tr>{L?.goodQ}</Tr></div>
+        <textarea maxLength={200} placeholder={ph} value={good} onChange={(e) => setGood(e.target.value)} />
+      </div>
+
+      <div className="card q-card">
+        <div className="q-title">15. 바라는 점이나 아쉬웠던 점을 써 주세요.<Tr>{L?.wishQ}</Tr></div>
+        <textarea maxLength={200} placeholder={ph} value={wish} onChange={(e) => setWish(e.target.value)} />
+      </div>
+
+      <div className="card q-card">
+        <div className="q-title">16. 다음에 배우고 싶은 교육이 있으면 써 주세요.<Tr>{L?.nextQ}</Tr></div>
+        <textarea maxLength={200} placeholder={ph} value={nextCourse} onChange={(e) => setNextCourse(e.target.value)} />
       </div>
 
       <ErrorBox error={error} />
 
       <button type="button" className="submit-btn" onClick={handleSubmit} disabled={sending}>
-        {sending ? '보내는 중…' : '제출하기'}
+        {sending ? '보내는 중…' : '제출하기' + (L ? ' · ' + L.submit : '')}
       </button>
     </div>
   );
