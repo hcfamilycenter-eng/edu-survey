@@ -12,13 +12,16 @@ import ErrorBox from '../components/ErrorBox';
 
 type Status = 'loading' | 'notfound' | 'loaderror' | 'closed' | 'form' | 'done';
 
-function MessageCard({ icon, title, body }: { icon?: string; title: string; body: string }) {
+function MessageCard({ icon, kind = 'info', title, body, note }: {
+  icon?: string; kind?: 'done' | 'closed' | 'info'; title: string; body: string; note?: string;
+}) {
   return (
     <div className="survey-wrap">
       <div className="card message-card">
-        {icon && <div className="thanks-icon">{icon}</div>}
+        <div className={'msg-icon ' + kind} aria-hidden="true">{icon ?? '?'}</div>
         <h2>{title}</h2>
         <p>{body}</p>
+        {note && <p className="msg-note">{note}</p>}
       </div>
     </div>
   );
@@ -141,12 +144,13 @@ export default function SurveyPage() {
     );
   }
   if (status === 'notfound' || !cohort) {
-    return <MessageCard title="설문을 찾을 수 없어요" body="받으신 링크가 맞는지 담당자에게 확인해 주세요." />;
+    return <MessageCard icon="?" title="설문을 찾을 수 없어요" body="받으신 링크가 맞는지 담당자에게 확인해 주세요." />;
   }
   if (status === 'closed') {
     return (
       <MessageCard
-        icon="🔒"
+        icon="!"
+        kind="closed"
         title="마감된 설문이에요"
         body={`${cohort.org ? cohort.org + ' ' : ''}${cohort.course} ${cohort.round} 설문은 ${cohort.closeDate && !cohort.closed ? cohort.closeDate + '에 ' : ''}마감됐어요. 참여해 주셔서 감사합니다.`}
       />
@@ -155,12 +159,21 @@ export default function SurveyPage() {
   if (status === 'done') {
     return (
       <MessageCard
-        icon="🙏"
+        icon="✓"
+        kind="done"
         title="응답해 주셔서 감사합니다"
         body="보내 주신 의견은 더 좋은 교육을 만드는 데 소중히 쓰겠습니다."
+        note="이 창은 닫으셔도 돼요"
       />
     );
   }
+
+  // 진행 표시: 16문항 중 답한 문항 수 (화면 표시만, 저장과 관계없음)
+  const TOTAL_Q = QUESTIONS.length + 6;
+  const answered =
+    QUESTIONS.filter((q) => typeof answers[q.id] === 'number').length +
+    [age, attend, channel, good.trim(), wish.trim(), nextCourse.trim()].filter(Boolean).length;
+  const progress = Math.round((answered / TOTAL_Q) * 100);
 
   const ph = '200자까지' + (L ? ' · ' + L.placeholder : '');
   const choice = (
@@ -197,6 +210,10 @@ export default function SurveyPage() {
         <h1>{cohort.course} 만족도 조사</h1>
         <div className="survey-period">
           {cohort.round} · {cohort.start} ~ {cohort.end}
+        </div>
+        <div className="progress" aria-label={`16문항 중 ${answered}문항 답함`}>
+          <div className="progress-bar"><div className="progress-fill" style={{ width: progress + '%' }} /></div>
+          <span className="progress-text">{answered} / {TOTAL_Q}</span>
         </div>
       </header>
 

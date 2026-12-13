@@ -34,7 +34,13 @@ export default function StatsTab({ cohort, responses }: { cohort: Cohort; respon
       <div className="stat-cards">
         <div className="card stat"><div className="stat-label">응답 수</div><div className="stat-num">{n}명</div></div>
         <div className="card stat"><div className="stat-label">응답률</div><div className="stat-num">{rateText(n, cohort.capacity)}</div></div>
-        <div className="card stat"><div className="stat-label">전체 만족도 평균</div><div className="stat-num">{fmt1(overall)}점</div><div className="stat-sub">5점 만점</div></div>
+        <div className="card stat stat-main">
+          <svg className="donut" viewBox="0 0 36 36" aria-hidden="true">
+            <circle cx="18" cy="18" r="15.9" className="donut-bg" />
+            <circle cx="18" cy="18" r="15.9" className="donut-fg" strokeDasharray={`${(overall / 5) * 100} 100`} />
+          </svg>
+          <div><div className="stat-label">전체 만족도 평균</div><div className="stat-num">{fmt1(overall)}점</div><div className="stat-sub">5점 만점</div></div>
+        </div>
         <div className="card stat"><div className="stat-label">교육 내용 만족(4~5점)</div><div className="stat-num">{q1Good}%</div></div>
       </div>
 

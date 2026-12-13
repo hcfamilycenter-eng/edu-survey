@@ -35,6 +35,9 @@ export default function LoginPage() {
         <input type="password" value={pw} onChange={(e) => setPw(e.target.value)} />
         <ErrorBox error={error} />
         <button type="submit" className="btn primary full">로그인</button>
+        {import.meta.env.VITE_ADMIN_CONTACT && (
+          <p className="login-contact">문의: {import.meta.env.VITE_ADMIN_CONTACT}</p>
+        )}
       </form>
     </div>
   );
