@@ -437,3 +437,13 @@ input:focus, textarea:focus { outline: 2px solid var(--mint); outline-offset: 1p
   display: flex; align-items: flex-start; justify-content: center;
 }
 .dist-card .vbar-label { height: 1.3em; }      /* 1점~5점: 1줄 */
+
+/* ===== 시험 모드 (12/14) ===== */
+.test-mode-band {
+  background: #fff4e5; border: 1.5px solid #f6c27a; color: #9a4a00; border-radius: 12px;
+  padding: 10px 14px; font-size: 15px; font-weight: 700; margin-bottom: 12px;
+}
+.lang-switch.warn { background: #fffaf2; border-color: #f6d9a8; }
+.switch-label input:checked + .switch-track.orange { background: #c2410c; }
+.test-on { color: #c2410c; }
+.again-btn { margin-top: 16px; width: 100%; color: #fff; border: none; cursor: pointer; }

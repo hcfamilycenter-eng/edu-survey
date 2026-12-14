@@ -24,6 +24,8 @@ export interface Cohort {
   closed?: boolean;
   /** 모국어 표시 켬/끔 (12/14) — 켜면 응답 화면에서 언어를 고를 수 있음. 없거나 false면 한국어만. 응답에는 언어를 기록하지 않음 */
   showLang?: boolean;
+  /** 시험 모드 (12/14) — 켜면 같은 휴대폰에서 여러 번 응답 가능. 끄면 한 사람이 한 번만 */
+  testMode?: boolean;
   /** 결과보고서 — 담당자 의견 */
   reportOpinion?: string;
   /** 결과보고서 — 개선 계획 */

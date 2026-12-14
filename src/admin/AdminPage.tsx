@@ -192,6 +192,7 @@ export default function AdminPage() {
                   {' · '}
                   {reason === 'manual' ? '담당자가 마감함' : reason === 'date' ? '마감일이 지나 마감됨' : '지금 응답 받는 중'}
                   {' · '}모국어 표시 {cohort.showLang === true ? '켬' : '끔'}
+                  {cohort.testMode === true && <>{' · '}<b className="test-on">시험 모드 켬 (여러 번 응답 가능)</b></>}
                 </p>
                 <div className="tabs">
                   {TABS.map((t, i) => (

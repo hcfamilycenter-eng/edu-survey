@@ -12,19 +12,27 @@ import ErrorBox from '../components/ErrorBox';
 
 type Status = 'loading' | 'notfound' | 'loaderror' | 'closed' | 'form' | 'done';
 
-function MessageCard({ icon, kind = 'info', title, body, note }: {
+function MessageCard({ icon, kind = 'info', title, body, note, top, children }: {
   icon?: string; kind?: 'done' | 'closed' | 'info'; title: string; body: string; note?: string;
+  top?: ReactNode; children?: ReactNode;
 }) {
   return (
     <div className="survey-wrap">
+      {top}
       <div className="card message-card">
         <div className={'msg-icon ' + kind} aria-hidden="true">{icon ?? '?'}</div>
         <h2>{title}</h2>
         <p>{body}</p>
         {note && <p className="msg-note">{note}</p>}
+        {children}
       </div>
     </div>
   );
+}
+
+/** 시험 모드 띠 (시험 모드를 켠 회차에만 보임) */
+function TestBand() {
+  return <div className="test-mode-band" role="note">시험 모드 — 이 회차는 여러 번 응답할 수 있어요</div>;
 }
 
 /** 모국어 한 줄 (고른 언어가 없으면 아무것도 안 보임) */
@@ -66,8 +74,8 @@ export default function SurveyPage() {
         const c = { id: snap.id, ...(snap.data() as Omit<Cohort, 'id'>) };
         setCohort(c);
         setLang(c.showLang === true ? detectLang() : '');
-        // 같은 브라우저에서는 한 번만 응답
-        if (localStorage.getItem('done_' + cohortId)) setStatus('done');
+        // 같은 브라우저에서는 한 번만 응답 (시험 모드를 켠 회차는 여러 번 응답 가능)
+        if (localStorage.getItem('done_' + cohortId) && c.testMode !== true) setStatus('done');
         else if (!isOpen(c)) setStatus('closed');
         else setStatus('form');
       })
@@ -82,6 +90,14 @@ export default function SurveyPage() {
   useEffect(() => {
     if (cohort) document.title = `${cohort.course} 만족도 조사`;
   }, [cohort]);
+
+  // 시험 모드: 답을 모두 비우고 처음부터 다시 (저장된 응답은 그대로)
+  function startAgain() {
+    setAnswers({}); setAge(''); setAttend(''); setChannel('');
+    setGood(''); setWish(''); setNextCourse(''); setError(null);
+    setStatus('form');
+    window.scrollTo(0, 0);
+  }
 
   async function handleSubmit() {
     const allScored = QUESTIONS.every((q) => answers[q.id]);
@@ -163,14 +179,20 @@ export default function SurveyPage() {
     );
   }
   if (status === 'done') {
+    const testOn = cohort.testMode === true;
     return (
       <MessageCard
         icon="✓"
         kind="done"
         title="응답해 주셔서 감사합니다"
         body="보내 주신 의견은 더 좋은 교육을 만드는 데 소중히 쓰겠습니다."
-        note="이 창은 닫으셔도 돼요"
-      />
+        note={testOn ? undefined : '이 창은 닫으셔도 돼요 (같은 휴대폰에서는 다시 응답할 수 없어요)'}
+        top={testOn ? <TestBand /> : undefined}
+      >
+        {testOn && (
+          <button type="button" className="submit-btn again-btn" onClick={startAgain}>한 번 더 응답하기 (시험)</button>
+        )}
+      </MessageCard>
     );
   }
 
@@ -197,6 +219,7 @@ export default function SurveyPage() {
 
   return (
     <div className="survey-wrap">
+      {cohort.testMode === true && <TestBand />}
       {cohort.showLang === true && (
       <div className="lang-card">
         <div className="q-title">모국어를 고르세요<Tr>{L?.pick}</Tr></div>

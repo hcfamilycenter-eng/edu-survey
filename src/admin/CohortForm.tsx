@@ -33,6 +33,8 @@ export default function CohortForm({
   const [year, setYear] = useState(initRound.year);
   const [round, setRound] = useState(initRound.rest);
   const [showLang, setShowLang] = useState(src?.showLang === true);
+  // 시험 모드: 수정할 때만 이어받고, 새 회차·복제는 늘 끔
+  const [testMode, setTestMode] = useState(isEdit && src!.testMode === true);
   const [start, setStart] = useState(isEdit ? src!.start : '');
   const [end, setEnd] = useState(isEdit ? src!.end : '');
   const [closeDate, setCloseDate] = useState(
@@ -74,6 +76,7 @@ export default function CohortForm({
       course: course.trim(),
       round: (year ? year + '년 ' : '') + round.trim(),
       showLang,
+      testMode,
       start,
       end,
       closeDate,
@@ -157,6 +160,20 @@ export default function CohortForm({
                 ? '응답 화면 위에서 언어를 고를 수 있어요 (휴대폰 언어로 미리 골라져요). 한국어 아래에 모국어가 함께 보여요.'
                 : '응답 화면이 한국어로만 보여요.'}
               {' '}고른 언어는 응답에 기록하지 않아요.
+            </span>
+          </span>
+        </label>
+      </div>
+      <div className="lang-switch warn">
+        <label className="switch-label">
+          <input type="checkbox" role="switch" checked={testMode} onChange={(e) => setTestMode(e.target.checked)} />
+          <span className="switch-track orange" aria-hidden="true"><span className="switch-dot" /></span>
+          <span>
+            <b>시험 모드</b> {testMode ? '켬' : '끔'}
+            <span className="hint block">
+              {testMode
+                ? '같은 휴대폰에서 여러 번 응답할 수 있어요 (시험용). 시험이 끝나면 꼭 꺼 주세요. 끄면 다시 한 사람이 한 번만 응답할 수 있어요.'
+                : '한 사람(휴대폰 하나)이 한 번만 응답할 수 있어요. 시험할 때만 켜 주세요.'}
             </span>
           </span>
         </label>
