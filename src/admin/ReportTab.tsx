@@ -26,7 +26,7 @@ function areaScores(responses: SurveyResponse[], ids: readonly string[]): number
 const numOrUndef = (v: string) => (v.trim() === '' ? undefined : Number(v));
 const numText = (v?: number) => (typeof v === 'number' ? String(v) : '');
 
-/** 결과보고서 그래프 색 (12/14 미리보기 A·B·C안) */
+/** 결과보고서 그래프 색 (12/14 팀장 결정: C안 점수 구간 색) */
 export type ChartTheme = 'navy' | 'a' | 'b' | 'c';
 const AREA_COLORS = ['#2563eb', '#059669', '#ea580c', '#7c3aed'];
 function barColor(theme: ChartTheme, score: number, areaIdx: number): string | undefined {
@@ -37,7 +37,7 @@ function barColor(theme: ChartTheme, score: number, areaIdx: number): string | u
 }
 
 export default function ReportTab({
-  cohort, responses, prev, onSaved, chartTheme = 'navy',
+  cohort, responses, prev, onSaved, chartTheme = 'c',
 }: {
   chartTheme?: ChartTheme;
   cohort: Cohort;
@@ -277,6 +277,15 @@ export default function ReportTab({
             </tbody>
           </table>
         </div>
+        {chartTheme === 'c' && (
+          <p className="report-note color-legend">
+            그래프 색:
+            <span><i style={{ background: '#15803d' }} />4.5점 이상</span>
+            <span><i style={{ background: '#4ade80' }} />4.0~4.5점</span>
+            <span><i style={{ background: '#facc15' }} />3.5~4.0점</span>
+            <span><i style={{ background: '#f97316' }} />3.5점 미만</span>
+          </p>
+        )}
 
         <h3 className="report-h3">라. 문항별 만족도</h3>
         <div className="report-chart">
