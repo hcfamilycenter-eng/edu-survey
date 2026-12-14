@@ -260,7 +260,7 @@ export default function SurveyPage() {
           </div>
           <div className="scale-row">
             {/* 보기 순서: 매우 그렇다(5점)가 맨 위 (12/14 팀장 요청). 저장 값은 그대로 1~5점 */}
-            {[4, 3, 2, 1, 0].map((idx) => {
+            {[4, 3, 2, 1, 0].map((idx, pos) => {
               const label = SCALE[idx];
               const value = idx + 1;
               return (
@@ -270,7 +270,8 @@ export default function SurveyPage() {
                   className={'scale-btn' + (answers[q.id] === value ? ' selected' : '')}
                   onClick={() => setAnswers({ ...answers, [q.id]: value })}
                 >
-                  <span className="scale-num">{value}</span>
+                  {/* 화면 번호는 위에서부터 1~5 (12/14 팀장 요청). 저장 점수(value)는 매우 그렇다 = 5점 그대로 */}
+                  <span className="scale-num">{pos + 1}</span>
                   <span className="scale-label">{label}</span>
                   <Tr>{L?.scale[idx]}</Tr>
                 </button>
