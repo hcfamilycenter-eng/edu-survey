@@ -538,3 +538,37 @@ input:focus, textarea:focus { outline: 2px solid var(--mint); outline-offset: 1p
   .report-empty, .prev-plan { font-size: 11px; }
   .report-form .report-text { min-height: 64px; }
 }
+
+/* ===== 결과보고서 인쇄 글자 크기 (12/14 팀장: 본문 11pt · 표 10pt · 그래프·안내 9pt) ===== */
+@media print {
+  body .report-form { font-size: 11pt; }
+  body .report-form .report-title { font-size: 18pt; }
+  body .report-form .report-sub { font-size: 10pt; }
+  body .report-form .report-h { font-size: 13pt; margin: 16pt 0 6pt; }
+  body .report-form .report-h3 { font-size: 11pt; margin: 10pt 0 5pt; }
+  body .report-form .report-table th, body .report-form .report-table td,
+  body .report-form .report-table.small th, body .report-form .report-table.small td { font-size: 10pt; padding: 3pt 5pt; }
+  body .report-form .approval th, body .report-form .approval td { font-size: 9pt; }
+  body .report-form .vbar-label, body .report-form .vbar-value,
+  body .report-form .report-chart .vbar-label, body .report-form .report-chart .vbar-value { font-size: 9pt; }
+  body .report-form .report-chart .vbars { height: 130pt; }
+  body .report-form .area-chart .vbars { height: 110pt; }
+  body .report-form .caution-box, body .report-form .report-note, body .report-form .th-n,
+  body .report-form .report-empty, body .report-form .tag-print, body .report-form .small-note { font-size: 9pt; }
+  body .report-form .overall-num { font-size: 18pt; }
+  body .report-form .overall-unit, body .report-form .overall-cap { font-size: 9pt; }
+  body .report-form .overall-box { width: 100pt; }
+  body .report-form .overall-text { font-size: 11pt; line-height: 1.6; }
+  body .report-form .report-two ul, body .report-form .report-next, body .report-form .prev-plan { font-size: 11pt; line-height: 1.6; }
+  body .report-form .report-two h4, body .report-form .next-h { font-size: 11pt; }
+  body .report-form .pill-ok, body .report-form .pill-no { font-size: 9pt; }
+  body .report-form .report-text { font-size: 11pt; min-height: 60pt; }
+  body .report-form .report-sign { font-size: 11pt; }
+}
+@media print {
+  /* 쪽마다 꽉 차게: 큰 표는 줄 단위로 나뉘어 넘어감(머리줄은 다음 쪽에 다시 나옴), 제목은 쪽 끝에 혼자 남지 않게 */
+  body .report-form .q-table, body .report-form .age-table, body .report-form .form-table { break-inside: auto; }
+  body .report-form tr { break-inside: avoid; }
+  body .report-form thead { display: table-header-group; }
+  body .report-form .next-h, body .report-form h4 { break-after: avoid; }
+}
