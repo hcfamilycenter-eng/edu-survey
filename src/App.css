@@ -188,7 +188,7 @@ input {
 /* ===== 인쇄 ===== */
 @media print {
   /* A4 세로 한 장에 들어가게 */
-  @page { size: A4 portrait; margin: 12mm 14mm; }
+  @page { size: A4 portrait; margin: 12mm 14mm; @bottom-center { content: counter(page) ' / ' counter(pages); font-size: 9pt; color: #94a3b8; } }
   body { background: #fff; font-size: 12px; }
   .no-print { display: none !important; }
   .admin-body { padding: 0; display: block; }
@@ -577,7 +577,7 @@ body .report-form .report-sign { font-size: 11pt; }
 
 /* ===== 결과보고서 A4 쪽 나누기 (12/14) — 화면에서도 종이 한 장씩, 인쇄와 같은 쪽 나눔 ===== */
 .a4-measure-wrap { position: absolute; left: -10000px; top: 0; width: 182mm; visibility: hidden; pointer-events: none; }
-.a4-probe { height: 267mm; }
+.a4-probe { height: 273mm; } /* (다) 12/14: 쪽 번호를 아래 여백으로 내리고 내용 높이 267→273mm */
 .a4-measure { width: 182mm; }
 .a4-block { display: flow-root; }
 .a4-pages { display: flex; flex-direction: column; align-items: center; gap: 18px; }
@@ -585,7 +585,7 @@ body .report-form .report-sign { font-size: 11pt; }
   position: relative; background: #fff; width: 210mm; height: 297mm; padding: 12mm 14mm;
   box-shadow: 0 2px 14px rgba(0, 0, 0, 0.12); overflow: hidden; box-sizing: border-box;
 }
-.a4-page-no { position: absolute; left: 0; right: 0; bottom: 6mm; text-align: center; font-size: 9pt; color: #94a3b8; }
+.a4-page-no { position: absolute; left: 0; right: 0; bottom: 4mm; text-align: center; font-size: 9pt; color: #94a3b8; }
 @media (max-width: 860px) {
   .a4-pages { overflow-x: auto; align-items: flex-start; }
 }
@@ -593,7 +593,7 @@ body .report-form .report-sign { font-size: 11pt; }
   .a4-pages { display: block; }
   .a4-page { width: auto; height: 273mm; padding: 0; box-shadow: none; overflow: visible; break-after: page; }
   .a4-page:last-child { break-after: auto; }
-  .a4-page-no { bottom: 0; }
+  .a4-page-no { display: none; } /* 인쇄 쪽 번호는 아래 여백(@page)에 */
   body .report-form .a4-block table, body .report-form .a4-block { break-inside: avoid; }
 }
 /* 주관식 주제 고르기는 「보고서 입력」 칸으로 (12/14) — 보고서 종이에는 고른 주제 글자만 */

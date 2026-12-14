@@ -1,6 +1,7 @@
 // A4 쪽 나누기 (12/14) — 결과보고서를 화면에서도 A4 종이 한 장씩 따로 보여 주고,
 // 인쇄할 때도 같은 쪽 나눔을 써서 화면 = 인쇄가 되게 해요.
 // 블록(제목 + 내용 묶음)을 차례로 재어 한 쪽(내용 높이 273mm = 297mm − 위아래 여백 12mm×2)에 들어가는 만큼 담아요.
+// 쪽 번호는 아래 여백 안에 둬요(화면 4mm 위치, 인쇄는 @page 아래 가운데).
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 
 export default function A4Pages({ blocks, className = '' }: { blocks: ReactNode[]; className?: string }) {
