@@ -34,7 +34,7 @@ export const CSV_NEW_QUESTION_ORDER: QuestionId[] = ['q7', 'q8', 'q9', 'q10'];
 
 export const SCALE = ['전혀 아니다', '아니다', '보통이다', '그렇다', '매우 그렇다'];
 
-export const AGES = ['40대 이하', '50대', '60대', '70대', '80대 이상'];
+export const AGES = ['20대', '30대', '40대', '50대', '60대'];
 
 export const ATTENDS = ['모두 참여', '절반 이상', '절반 미만'];
 

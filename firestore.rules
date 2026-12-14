@@ -1,4 +1,4 @@
-// Firestore 보안 규칙 — Firebase survey-demo2 콘솔에 지금 붙어 있는 규칙 (2026-12-13 19:30 게시, docs/firestore.rules.운영용과 같음)
+// Firestore 보안 규칙 — Firebase survey-demo2 콘솔에 지금 붙어 있는 규칙 (2026-12-13 19:30 게시 → 2026-12-14 연령대 목록만 바꿔 다시 게시, docs/firestore.rules.운영용과 같음)
 // ※ 공개 저장소라 담당자 이메일은 [담당자 이메일]로 가려 적었어요. 실제 값은 콘솔에만 있어요.
 // ※ 이 파일을 바꿔도 Firebase에는 자동으로 적용되지 않아요. 바꿀 때는 변경 전/후를 보여 드리고 승인받은 뒤 콘솔에 붙여요.
 // ※ 이전 규칙(15:36에 읽은 옛 규칙)은 콘솔 「규칙 기록」의 12/13 14:37 버전에 남아 있어요.
@@ -43,7 +43,7 @@ service cloud.firestore {
             || request.resource.data.channel in ['센터 안내', '문자·카톡', '지인 소개', '기타'])
         && (!('nextCourse' in request.resource.data)                                           // ★
             || (request.resource.data.nextCourse is string && request.resource.data.nextCourse.size() <= 200))
-        && request.resource.data.age in ['40대 이하', '50대', '60대', '70대', '80대 이상']
+        && request.resource.data.age in ['20대', '30대', '40대', '50대', '60대']
         && request.resource.data.attend in ['모두 참여', '절반 이상', '절반 미만']
         && request.resource.data.good is string && request.resource.data.good.size() <= 200
         && request.resource.data.wish is string && request.resource.data.wish.size() <= 200

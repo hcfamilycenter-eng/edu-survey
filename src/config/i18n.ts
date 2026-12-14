@@ -57,11 +57,11 @@ export const TRANSLATIONS: Record<LangCode, Translation> = {
       "Rất đúng"
     ],
     "ages": [
-      "49 tuổi trở xuống",
+      "20–29 tuổi",
+      "30–39 tuổi",
+      "40–49 tuổi",
       "50–59 tuổi",
-      "60–69 tuổi",
-      "70–79 tuổi",
-      "80 tuổi trở lên"
+      "60–69 tuổi"
     ],
     "attends": [
       "Tham gia tất cả",
@@ -108,11 +108,11 @@ export const TRANSLATIONS: Record<LangCode, Translation> = {
       "非常是"
     ],
     "ages": [
-      "49岁及以下",
+      "20–29岁",
+      "30–39岁",
+      "40–49岁",
       "50–59岁",
-      "60–69岁",
-      "70–79岁",
-      "80岁及以上"
+      "60–69岁"
     ],
     "attends": [
       "全部参加",
@@ -159,11 +159,11 @@ export const TRANSLATIONS: Record<LangCode, Translation> = {
       "Very much"
     ],
     "ages": [
-      "49 or younger",
+      "20–29",
+      "30–39",
+      "40–49",
       "50–59",
-      "60–69",
-      "70–79",
-      "80 or older"
+      "60–69"
     ],
     "attends": [
       "All sessions",
@@ -210,11 +210,11 @@ export const TRANSLATIONS: Record<LangCode, Translation> = {
       "Oo, talaga"
     ],
     "ages": [
-      "49 pababa",
+      "20–29",
+      "30–39",
+      "40–49",
       "50–59",
-      "60–69",
-      "70–79",
-      "80 pataas"
+      "60–69"
     ],
     "attends": [
       "Lahat",
@@ -261,11 +261,11 @@ export const TRANSLATIONS: Record<LangCode, Translation> = {
       "ខ្លាំងណាស់"
     ],
     "ages": [
-      "៤៩ឆ្នាំចុះក្រោម",
+      "២០–២៩ឆ្នាំ",
+      "៣០–៣៩ឆ្នាំ",
+      "៤០–៤៩ឆ្នាំ",
       "៥០–៥៩ឆ្នាំ",
-      "៦០–៦៩ឆ្នាំ",
-      "៧០–៧៩ឆ្នាំ",
-      "៨០ឆ្នាំឡើង"
+      "៦០–៦៩ឆ្នាំ"
     ],
     "attends": [
       "ទាំងអស់",
@@ -312,11 +312,11 @@ export const TRANSLATIONS: Record<LangCode, Translation> = {
       "とてもそう思う"
     ],
     "ages": [
-      "40代以下",
+      "20代",
+      "30代",
+      "40代",
       "50代",
-      "60代",
-      "70代",
-      "80代以上"
+      "60代"
     ],
     "attends": [
       "すべて参加",
@@ -363,11 +363,11 @@ export const TRANSLATIONS: Record<LangCode, Translation> = {
       "ใช่มาก"
     ],
     "ages": [
-      "49 ปีหรือน้อยกว่า",
+      "20–29 ปี",
+      "30–39 ปี",
+      "40–49 ปี",
       "50–59 ปี",
-      "60–69 ปี",
-      "70–79 ปี",
-      "80 ปีขึ้นไป"
+      "60–69 ปี"
     ],
     "attends": [
       "เข้าร่วมทั้งหมด",
@@ -414,11 +414,11 @@ export const TRANSLATIONS: Record<LangCode, Translation> = {
       "Очень"
     ],
     "ages": [
-      "До 49 лет",
+      "20–29 лет",
+      "30–39 лет",
+      "40–49 лет",
       "50–59 лет",
-      "60–69 лет",
-      "70–79 лет",
-      "80 лет и старше"
+      "60–69 лет"
     ],
     "attends": [
       "Все",

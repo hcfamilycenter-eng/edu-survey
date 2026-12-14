@@ -1,4 +1,5 @@
 // Firestore 보안 규칙 — survey-demo2에 게시(12/13 19:30, 팀장 승인 19:27). 납품용 앱 edu-survey가 이 규칙을 씀
+// 12/14 바뀜(팀장 「보안 변경 승인」 11:51): 연령대 허용 목록 40대 이하~80대 이상 → 20대·30대·40대·50대·60대 (다른 줄은 그대로)
 // [담당자 이메일]은 공개 저장소라 가려 적었어요(실제 값은 콘솔에만). 바꿀 때는 변경 전/후를 보여 드리고 승인받아요. 되돌리기: 콘솔 규칙 기록의 12/13 14:37 버전
 rules_version = '2';
 service cloud.firestore {
@@ -41,7 +42,7 @@ service cloud.firestore {
             || request.resource.data.channel in ['센터 안내', '문자·카톡', '지인 소개', '기타'])
         && (!('nextCourse' in request.resource.data)                                           // ★
             || (request.resource.data.nextCourse is string && request.resource.data.nextCourse.size() <= 200))
-        && request.resource.data.age in ['40대 이하', '50대', '60대', '70대', '80대 이상']
+        && request.resource.data.age in ['20대', '30대', '40대', '50대', '60대']
         && request.resource.data.attend in ['모두 참여', '절반 이상', '절반 미만']
         && request.resource.data.good is string && request.resource.data.good.size() <= 200
         && request.resource.data.wish is string && request.resource.data.wish.size() <= 200
