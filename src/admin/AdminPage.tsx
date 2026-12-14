@@ -312,7 +312,7 @@ export default function AdminPage() {
               </div>
 
               {tab === 1 && <LinkTab cohort={cohort} count={responses.length} />}
-              {tab === 2 && (responses.length === 0 ? emptyMsg : <StatsTab cohort={cohort} responses={responses} onDeleted={(id) => { setResponses((list) => list.filter((r) => r.id !== id)); setCounts((m) => ({ ...m, [cohort.id]: Math.max(0, (m[cohort.id] ?? 1) - 1) })); }} />)}
+              {tab === 2 && (responses.length === 0 ? emptyMsg : <StatsTab cohort={cohort} responses={responses} onDeleted={(id) => setResponses((list) => list.filter((r) => r.id !== id))} />)}
               {tab === 3 && (responses.length === 0 ? emptyMsg : <TextTab cohort={cohort} responses={responses} />)}
               {tab === 4 && (responses.length === 0 ? emptyMsg : (
                 <ReportTab key={cohort.id} cohort={cohort} responses={responses} prev={prev} onSaved={(p) => patchCohort(cohort.id, p)} />
