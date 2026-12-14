@@ -232,7 +232,7 @@ export default function ReportTab({
             {kpis.map((k) => (
               <tr key={k.name}>
                 <td className="q-name">{k.name}</td>
-                <td>{typeof k.target === 'number' ? `${k.target}${k.unit} 이상` : '미입력'}</td>
+                <td>{typeof k.target === 'number' ? `${k.unit === '점' ? fmt1(k.target) : k.target}${k.unit} 이상` : '미입력'}</td>
                 <td><b>{k.show}{k.unit}</b></td>
                 <td>{typeof k.target === 'number'
                   ? (k.actual >= k.target ? <span className="pill-ok">달성</span> : <span className="pill-no">미달</span>)
