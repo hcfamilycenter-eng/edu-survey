@@ -539,32 +539,30 @@ input:focus, textarea:focus { outline: 2px solid var(--mint); outline-offset: 1p
   .report-form .report-text { min-height: 64px; }
 }
 
-/* ===== 결과보고서 인쇄 글자 크기 (12/14 팀장: 본문 11pt · 표 10pt · 그래프·안내 9pt) ===== */
-@media print {
-  body .report-form { font-size: 11pt; }
-  body .report-form .report-title { font-size: 18pt; }
-  body .report-form .report-sub { font-size: 10pt; }
-  body .report-form .report-h { font-size: 13pt; margin: 16pt 0 6pt; }
-  body .report-form .report-h3 { font-size: 11pt; margin: 10pt 0 5pt; }
-  body .report-form .report-table th, body .report-form .report-table td,
-  body .report-form .report-table.small th, body .report-form .report-table.small td { font-size: 10pt; padding: 3pt 5pt; }
-  body .report-form .approval th, body .report-form .approval td { font-size: 9pt; }
-  body .report-form .vbar-label, body .report-form .vbar-value,
-  body .report-form .report-chart .vbar-label, body .report-form .report-chart .vbar-value { font-size: 9pt; }
-  body .report-form .report-chart .vbars { height: 130pt; }
-  body .report-form .area-chart .vbars { height: 110pt; }
-  body .report-form .caution-box, body .report-form .report-note, body .report-form .th-n,
-  body .report-form .report-empty, body .report-form .tag-print, body .report-form .small-note { font-size: 9pt; }
-  body .report-form .overall-num { font-size: 18pt; }
-  body .report-form .overall-unit, body .report-form .overall-cap { font-size: 9pt; }
-  body .report-form .overall-box { width: 100pt; }
-  body .report-form .overall-text { font-size: 11pt; line-height: 1.6; }
-  body .report-form .report-two ul, body .report-form .report-next, body .report-form .prev-plan { font-size: 11pt; line-height: 1.6; }
-  body .report-form .report-two h4, body .report-form .next-h { font-size: 11pt; }
-  body .report-form .pill-ok, body .report-form .pill-no { font-size: 9pt; }
-  body .report-form .report-text { font-size: 11pt; min-height: 60pt; }
-  body .report-form .report-sign { font-size: 11pt; }
-}
+/* ===== 결과보고서 글자 크기 (12/14 팀장: 본문 11pt · 표 10pt · 그래프·안내 9pt) — 화면·인쇄 같게 ===== */
+body .report-form { font-size: 11pt; }
+body .report-form .report-title { font-size: 18pt; }
+body .report-form .report-sub { font-size: 10pt; }
+body .report-form .report-h { font-size: 13pt; margin: 16pt 0 6pt; }
+body .report-form .report-h3 { font-size: 11pt; margin: 10pt 0 5pt; }
+body .report-form .report-table th, body .report-form .report-table td,
+body .report-form .report-table.small th, body .report-form .report-table.small td { font-size: 10pt; padding: 3pt 5pt; }
+body .report-form .approval th, body .report-form .approval td { font-size: 9pt; }
+body .report-form .vbar-label, body .report-form .vbar-value,
+body .report-form .report-chart .vbar-label, body .report-form .report-chart .vbar-value { font-size: 9pt; }
+body .report-form .report-chart .vbars { height: 130pt; }
+body .report-form .area-chart .vbars { height: 110pt; }
+body .report-form .caution-box, body .report-form .report-note, body .report-form .th-n,
+body .report-form .report-empty, body .report-form .tag-print, body .report-form .small-note { font-size: 9pt; }
+body .report-form .overall-num { font-size: 18pt; }
+body .report-form .overall-unit, body .report-form .overall-cap { font-size: 9pt; }
+body .report-form .overall-box { width: 100pt; }
+body .report-form .overall-text { font-size: 11pt; line-height: 1.6; }
+body .report-form .report-two ul, body .report-form .report-next, body .report-form .prev-plan { font-size: 11pt; line-height: 1.6; }
+body .report-form .report-two h4, body .report-form .next-h { font-size: 11pt; }
+body .report-form .pill-ok, body .report-form .pill-no { font-size: 9pt; }
+body .report-form .report-text { font-size: 11pt; min-height: 60pt; }
+body .report-form .report-sign { font-size: 11pt; }
 @media print {
   /* 쪽마다 꽉 차게: 큰 표는 줄 단위로 나뉘어 넘어감(머리줄은 다음 쪽에 다시 나옴), 제목은 쪽 끝에 혼자 남지 않게 */
   body .report-form .q-table, body .report-form .age-table, body .report-form .form-table { break-inside: auto; }
@@ -576,3 +574,33 @@ input:focus, textarea:focus { outline: 2px solid var(--mint); outline-offset: 1p
 .color-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; }
 .color-legend span { display: inline-flex; align-items: center; gap: 4px; }
 .color-legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+
+/* ===== 결과보고서 A4 쪽 나누기 (12/14) — 화면에서도 종이 한 장씩, 인쇄와 같은 쪽 나눔 ===== */
+.a4-measure-wrap { position: absolute; left: -10000px; top: 0; width: 182mm; visibility: hidden; pointer-events: none; }
+.a4-probe { height: 267mm; }
+.a4-measure { width: 182mm; }
+.a4-block { display: flow-root; }
+.a4-pages { display: flex; flex-direction: column; align-items: center; gap: 18px; }
+.a4-page {
+  position: relative; background: #fff; width: 210mm; height: 297mm; padding: 12mm 14mm;
+  box-shadow: 0 2px 14px rgba(0, 0, 0, 0.12); overflow: hidden; box-sizing: border-box;
+}
+.a4-page-no { position: absolute; left: 0; right: 0; bottom: 6mm; text-align: center; font-size: 9pt; color: #94a3b8; }
+@media (max-width: 860px) {
+  .a4-pages { overflow-x: auto; align-items: flex-start; }
+}
+@media print {
+  .a4-pages { display: block; }
+  .a4-page { width: auto; height: 273mm; padding: 0; box-shadow: none; overflow: visible; break-after: page; }
+  .a4-page:last-child { break-after: auto; }
+  .a4-page-no { bottom: 0; }
+  body .report-form .a4-block table, body .report-form .a4-block { break-inside: avoid; }
+}
+/* 주관식 주제 고르기는 「보고서 입력」 칸으로 (12/14) — 보고서 종이에는 고른 주제 글자만 */
+.tag-print { display: inline; }
+.tag-pick { margin-top: 10px; border-top: 1px solid var(--line, #dce7ec); padding-top: 10px; }
+.tag-pick h4 { margin: 0 0 6px; }
+.tag-pick-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.tag-pick ul { list-style: none; padding: 0; margin: 4px 0 0; }
+.tag-pick li { display: flex; justify-content: space-between; gap: 8px; align-items: center; padding: 3px 0; border-bottom: 1px dashed #e5e7eb; font-size: 14px; }
+@media (max-width: 760px) { .tag-pick-grid { grid-template-columns: 1fr; } }

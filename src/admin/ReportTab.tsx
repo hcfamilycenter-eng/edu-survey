@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { doc, updateDoc, serverTimestamp, Timestamp } from 'firebase/firestore';
 import VBars from '../components/VBars';
+import A4Pages from '../components/A4Pages';
 import ErrorBox from '../components/ErrorBox';
 import { db } from '../lib/firebase';
 import { QUESTIONS, AGES, ATTENDS, CHANNELS, SCALE, AREAS, TOPICS } from '../config/questions';
@@ -188,28 +189,8 @@ export default function ReportTab({
   const tagText = (kind: 'goodTags' | 'wishTags', r: SurveyResponse) =>
     v[kind][r.id] ? <span className="tag-print">[{v[kind][r.id]}]</span> : null;
 
-  return (
-    <div>
-      <div className="report-guide no-print">
-        <span>아래 「보고서 입력」과 보고서 안의 의견 칸을 채우고 [보고서 내용 저장]을 누르세요. 인쇄를 누른 뒤 프린터를 PDF로 저장으로 고르면 보고서 파일이 만들어져요.</span>
-        <button className="btn primary" onClick={() => window.print()}>인쇄 / PDF 저장</button>
-      </div>
-
-      <div className="card report-input no-print">
-        <h3>보고서 입력 <span className="muted">(이 칸은 인쇄되지 않아요)</span></h3>
-        <div className="input-grid">
-          <div><label>목표 만족도(점)</label><input type="number" step="0.1" min="1" max="5" placeholder="예: 4.0" value={v.targetScore} onChange={(e) => set('targetScore', e.target.value)} /></div>
-          <div><label>목표 만족 비율(%)</label><input type="number" min="0" max="100" placeholder="예: 80" value={v.targetRate} onChange={(e) => set('targetRate', e.target.value)} /></div>
-          <div><label>회기 수</label><input type="number" min="0" placeholder="예: 4" value={v.sessions} onChange={(e) => set('sessions', e.target.value)} /></div>
-          <div><label>총 교육 시간(시간)</label><input type="number" min="0" placeholder="예: 8" value={v.hours} onChange={(e) => set('hours', e.target.value)} /></div>
-          <div><label>강사</label><input placeholder="예: 홍길동" value={v.instructor} onChange={(e) => set('instructor', e.target.value)} /></div>
-          <div><label>수료 인원(명)</label><input type="number" min="0" placeholder="비우면 정원으로 응답률 계산" value={v.completed} onChange={(e) => set('completed', e.target.value)} /></div>
-        </div>
-        {untagged > 0 && <p className="hint">주관식 {untagged}건의 주제를 아직 고르지 않았어요 (보고서 「3. 이용자 의견」에서 고를 수 있어요).</p>}
-        {saveRow}
-      </div>
-
-      <div className="report-paper report-form">
+  const blocks = [
+    <>
         <table className="approval">
           <tbody>
             <tr><th rowSpan={2} className="approval-head">결<br />재</th><th>담당</th><th>팀장</th><th>센터장</th></tr>
@@ -219,7 +200,8 @@ export default function ReportTab({
 
         <h1 className="report-title">{cohort.course} 만족도 조사 결과보고서</h1>
         <p className="report-sub">{cohort.org || '우리 기관'} · {cohort.round} · 작성일 {todayText()}</p>
-
+    </>,
+    <>
         <h2 className="report-h">1. 사업 및 조사 개요</h2>
         <table className="report-table form-table">
           <tbody>
@@ -234,7 +216,8 @@ export default function ReportTab({
           <b>※ 해석 시 유의할 점</b>
           <ul>{cautions.map((c, i) => <li key={i}>{c}</li>)}</ul>
         </div>
-
+    </>,
+    <>
         <h2 className="report-h">2. 조사 결과</h2>
         <h3 className="report-h3">가. 성과지표 달성</h3>
         <table className="report-table small kpi-table">
@@ -252,7 +235,8 @@ export default function ReportTab({
             ))}
           </tbody>
         </table>
-
+    </>,
+    <>
         <h3 className="report-h3">나. 전체 만족도</h3>
         <div className="overall-row">
           <div className="overall-box"><span className="overall-num">{fmt1(overall)}</span><span className="overall-unit">점 / 5점</span><span className="overall-cap">전체 평균</span></div>
@@ -262,7 +246,8 @@ export default function ReportTab({
             {best && <> 가장 높은 문항은 <b>{best.q.short}({fmt1(best.a)}점)</b>{worst && worst !== best && <>, 가장 낮은 문항은 <b>{worst.q.short}({fmt1(worst.a)}점)</b></>}이에요.</>}
           </p>
         </div>
-
+    </>,
+    <>
         <h3 className="report-h3">다. 영역별 만족도</h3>
         <div className="area-row">
           <div className="report-chart area-chart">
@@ -286,7 +271,8 @@ export default function ReportTab({
             <span><i style={{ background: '#f97316' }} />3.5점 미만</span>
           </p>
         )}
-
+    </>,
+    <>
         <h3 className="report-h3">라. 문항별 만족도</h3>
         <div className="report-chart">
           <VBars items={qRows.map((row) => ({ label: row.q.short, value: row.cnt ? row.a : 0, text: row.cnt ? fmt1(row.a) : '-', color: barColor(chartTheme, row.a, AREAS.findIndex((ar) => ar.ids.includes(row.q.id))) }))} max={5} />
@@ -312,7 +298,8 @@ export default function ReportTab({
             })}
           </tbody>
         </table>
-
+    </>,
+    <>
         <h3 className="report-h3">마. 응답자 특성</h3>
         <div className="trait-grid">
           <table className="report-table small">
@@ -337,7 +324,8 @@ export default function ReportTab({
             </tbody>
           </table>
         </div>
-
+    </>,
+    <>
         <h3 className="report-h3">바. 연령대별 문항 만족도</h3>
         <table className="report-table small age-table">
           <thead>
@@ -361,7 +349,8 @@ export default function ReportTab({
           </tbody>
         </table>
         <p className="report-note">※ 익명 보호를 위해 응답자가 {MIN_GROUP}명 미만인 연령대는 점수를 「-」로 표시함 · 색: 진한 칸 4.5점 이상, 주황 칸 3.5점 미만</p>
-
+    </>,
+    <>
         <h3 className="report-h3">사. 지난 회차와 비교</h3>
         {!prev ? (
           <p className="report-empty">같은 기관·같은 과정명으로 앞선 회차가 없어 비교하지 않았어요.</p>
@@ -388,22 +377,25 @@ export default function ReportTab({
             </tbody>
           </table>
         )}
-
+    </>,
+    <>
         <h2 className="report-h">3. 이용자 의견</h2>
         <div className="report-two">
           <div>
             <h4>좋았던 점 ({goodItems.length}건)</h4>
             {goodItems.length === 0 ? <p>-</p> : (
-              <ul className="opinion-list">{goodItems.map((r) => <li key={r.id}>{r.good} {tagText('goodTags', r)} {tagSelect('goodTags', r)}</li>)}</ul>
+              <ul className="opinion-list">{goodItems.map((r) => <li key={r.id}>{r.good} {tagText('goodTags', r)}</li>)}</ul>
             )}
           </div>
           <div>
             <h4>바라는 점 ({wishItems.length}건)</h4>
             {wishItems.length === 0 ? <p>-</p> : (
-              <ul className="opinion-list">{wishItems.map((r) => <li key={r.id}>{r.wish} {tagText('wishTags', r)} {tagSelect('wishTags', r)}</li>)}</ul>
+              <ul className="opinion-list">{wishItems.map((r) => <li key={r.id}>{r.wish} {tagText('wishTags', r)}</li>)}</ul>
             )}
           </div>
         </div>
+    </>,
+    <>
         <h4 className="next-h">다음에 배우고 싶은 교육</h4>
         {nexts.length === 0 ? <p>-</p> : <p className="report-next">{nexts.join(' · ')}</p>}
         <h4 className="next-h">주제별 의견 수 <span className="muted small-note">(담당자가 고른 주제 기준)</span></h4>
@@ -414,7 +406,8 @@ export default function ReportTab({
             <tr><td className="q-name">바라는 점</td>{TOPICS.map((t) => <td key={t}>{topicCount(v.wishTags, wishItems, t)}</td>)}<td>{wishItems.filter((r) => !v.wishTags[r.id]).length}</td></tr>
           </tbody>
         </table>
-
+    </>,
+    <>
         <h2 className="report-h">4. 종합 의견 및 개선 계획</h2>
         <h3 className="report-h3">가. 지난 회차 개선 계획 이행</h3>
         {prev && prev.cohort.reportPlan ? (
@@ -423,18 +416,58 @@ export default function ReportTab({
           <p className="report-empty">{prev ? `지난 회차(${prev.cohort.round})에 적은 개선 계획이 없어요.` : '앞선 회차가 없어요.'}</p>
         )}
         <textarea className="report-text" placeholder="지난 회차 개선 계획을 이번 회차에 어떻게 반영했는지 써 주세요." value={v.followup} onChange={(e) => set('followup', e.target.value)} />
-
+    </>,
+    <>
         <h3 className="report-h3">나. 담당자 의견</h3>
         <textarea className="report-text" placeholder="결과를 보고 느낀 점을 써 주세요." value={v.opinion} onChange={(e) => set('opinion', e.target.value)} />
-
+    </>,
+    <>
         <h3 className="report-h3">다. 개선 계획</h3>
         <textarea className="report-text" placeholder="다음 회차에 바꿀 점을 써 주세요." value={v.plan} onChange={(e) => set('plan', e.target.value)} />
-
-        {saveRow}
-        <div className="no-print"><ErrorBox error={error} /></div>
-
+    </>,
+    <>
         <div className="report-sign">위와 같이 만족도 조사 결과를 보고합니다. &nbsp;{todayText()}<br />{cohort.org || '우리 기관'} 담당자 ____________ (인)</div>
+    </>,
+  ];
+
+  return (
+    <div>
+      <div className="report-guide no-print">
+        <span>아래 「보고서 입력」과 보고서 안의 의견 칸을 채우고 [보고서 내용 저장]을 누르세요. 인쇄를 누른 뒤 프린터를 PDF로 저장으로 고르면 보고서 파일이 만들어져요.</span>
+        <button className="btn primary" onClick={() => window.print()}>인쇄 / PDF 저장</button>
       </div>
+
+      <div className="card report-input no-print">
+        <h3>보고서 입력 <span className="muted">(이 칸은 인쇄되지 않아요)</span></h3>
+        <div className="input-grid">
+          <div><label>목표 만족도(점)</label><input type="number" step="0.1" min="1" max="5" placeholder="예: 4.0" value={v.targetScore} onChange={(e) => set('targetScore', e.target.value)} /></div>
+          <div><label>목표 만족 비율(%)</label><input type="number" min="0" max="100" placeholder="예: 80" value={v.targetRate} onChange={(e) => set('targetRate', e.target.value)} /></div>
+          <div><label>회기 수</label><input type="number" min="0" placeholder="예: 4" value={v.sessions} onChange={(e) => set('sessions', e.target.value)} /></div>
+          <div><label>총 교육 시간(시간)</label><input type="number" min="0" placeholder="예: 8" value={v.hours} onChange={(e) => set('hours', e.target.value)} /></div>
+          <div><label>강사</label><input placeholder="예: 홍길동" value={v.instructor} onChange={(e) => set('instructor', e.target.value)} /></div>
+          <div><label>수료 인원(명)</label><input type="number" min="0" placeholder="비우면 정원으로 응답률 계산" value={v.completed} onChange={(e) => set('completed', e.target.value)} /></div>
+        </div>
+        {(goodItems.length > 0 || wishItems.length > 0) && (
+          <div className="tag-pick">
+            <h4>주관식 주제 고르기 {untagged > 0 && <span className="unsaved">· 아직 고르지 않은 의견 {untagged}건</span>}</h4>
+            <div className="tag-pick-grid">
+              <div>
+                <b>좋았던 점</b>
+                <ul>{goodItems.map((r) => <li key={r.id}><span>{r.good}</span>{tagSelect('goodTags', r)}</li>)}</ul>
+              </div>
+              <div>
+                <b>바라는 점</b>
+                <ul>{wishItems.map((r) => <li key={r.id}><span>{r.wish}</span>{tagSelect('wishTags', r)}</li>)}</ul>
+              </div>
+            </div>
+          </div>
+        )}
+        {saveRow}
+      </div>
+
+      <A4Pages className="report-form" blocks={blocks} />
+      {saveRow}
+      <div className="no-print"><ErrorBox error={error} /></div>
     </div>
   );
 }
