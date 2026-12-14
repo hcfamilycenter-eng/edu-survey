@@ -61,3 +61,14 @@ export function topRate(values: number[]): number {
 export function nonEmpty(list: (string | undefined)[]): string[] {
   return list.filter((t): t is string => Boolean(t && t.trim()));
 }
+
+/** 여러 응답의 평균 — 모든 점수의 평균(통계 탭·결과보고서 같은 방식, 12/14) */
+export function groupAvg(responses: SurveyResponse[]): number {
+  return avg(allScores(responses));
+}
+
+/** 응답률 기준 — 수료 인원을 넣었으면 수료 인원, 아니면 정원 (12/14) */
+export function rateBase(completed: number | undefined | null, capacity: number): { base: number; label: string } {
+  if (completed) return { base: completed, label: '수료 인원 대비' };
+  return { base: capacity, label: '정원 대비' };
+}

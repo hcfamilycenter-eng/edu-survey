@@ -63,14 +63,21 @@ export default function AdminPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user]);
 
+  // ⑩ 응답 새로 불러오기 (12/14) — 숫자를 올리면 응답을 다시 읽어요
+  const [reloadKey, setReloadKey] = useState(0);
+  const [reloadedAt, setReloadedAt] = useState('');
   useEffect(() => {
     if (!user || !selectedId) return;
     setResponses([]);
     setLoadError(null);
     getDocs(query(collection(db, 'responses'), where('cohortId', '==', selectedId)))
-      .then((snap) => setResponses(snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<SurveyResponse, 'id'>) }))))
+      .then((snap) => {
+        setResponses(snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<SurveyResponse, 'id'>) })));
+        const t = new Date();
+        setReloadedAt(`${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}`);
+      })
       .catch((err) => setLoadError(adminError(err, '응답을 불러오')));
-  }, [user, selectedId]);
+  }, [user, selectedId, reloadKey]);
 
   useEffect(() => {
     setPrev(null);
@@ -215,12 +222,15 @@ export default function AdminPage() {
                       {t}
                     </button>
                   ))}
+                  <button className="btn small reload-btn" onClick={() => setReloadKey((k) => k + 1)} title="다른 휴대폰에서 들어온 응답까지 다시 읽어요">
+                    ↻ 응답 새로 불러오기{reloadedAt && <span className="muted"> · {reloadedAt}</span>}
+                  </button>
                 </div>
               </div>
 
               {tab === 1 && <LinkTab cohort={cohort} count={responses.length} />}
-              {tab === 2 && (responses.length === 0 ? emptyMsg : <StatsTab cohort={cohort} responses={responses} />)}
-              {tab === 3 && (responses.length === 0 ? emptyMsg : <TextTab responses={responses} />)}
+              {tab === 2 && (responses.length === 0 ? emptyMsg : <StatsTab cohort={cohort} responses={responses} onDeleted={(id) => setResponses((list) => list.filter((r) => r.id !== id))} />)}
+              {tab === 3 && (responses.length === 0 ? emptyMsg : <TextTab cohort={cohort} responses={responses} />)}
               {tab === 4 && (responses.length === 0 ? emptyMsg : (
                 <ReportTab key={cohort.id} cohort={cohort} responses={responses} prev={prev} onSaved={(p) => patchCohort(cohort.id, p)} />
               ))}

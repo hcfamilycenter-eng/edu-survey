@@ -3,10 +3,11 @@ import { useState } from 'react';
 import { doc, updateDoc, serverTimestamp, Timestamp } from 'firebase/firestore';
 import VBars from '../components/VBars';
 import A4Pages from '../components/A4Pages';
+import { scoreColor } from '../lib/colors';
 import ErrorBox from '../components/ErrorBox';
 import { db } from '../lib/firebase';
 import { QUESTIONS, AGES, ATTENDS, CHANNELS, SCALE, AREAS, TOPICS } from '../config/questions';
-import { avg, fmt1, rateText, todayText, allScores, topRate, nonEmpty, scoresOf } from '../lib/stats';
+import { avg, fmt1, rateText, todayText, allScores, topRate, nonEmpty, scoresOf, groupAvg } from '../lib/stats';
 import { adminError, type FriendlyError } from '../lib/errors';
 import type { Cohort, SurveyResponse } from '../lib/types';
 
@@ -33,7 +34,7 @@ const AREA_COLORS = ['#2563eb', '#059669', '#ea580c', '#7c3aed'];
 function barColor(theme: ChartTheme, score: number, areaIdx: number): string | undefined {
   if (theme === 'a') return '#0f9b8e';
   if (theme === 'b') return AREA_COLORS[areaIdx] ?? '#64748b';
-  if (theme === 'c') return score >= 4.5 ? '#15803d' : score >= 4.0 ? '#4ade80' : score >= 3.5 ? '#facc15' : '#f97316';
+  if (theme === 'c') return scoreColor(score);
   return undefined;
 }
 
@@ -154,6 +155,8 @@ export default function ReportTab({
     return { age, list, n: list.length, show: list.length >= MIN_GROUP };
   });
   const withChannel = responses.filter((r) => r.channel);
+  // 12/14 연령대를 20~60대로 바꾸기 전 값(40대 이하·70대·80대 이상)으로 저장된 응답
+  const oldAgeCount = responses.filter((r) => !(AGES as readonly string[]).includes(r.age)).length;
 
   // 주관식 (12개까지) + 주제 묶기
   const goodItems = responses.filter((r) => r.good && r.good.trim()).slice(0, 12);
@@ -306,8 +309,9 @@ export default function ReportTab({
             <thead><tr><th>연령대</th><th>인원</th><th>평균</th></tr></thead>
             <tbody>
               {ageGroups.map((g) => (
-                <tr key={g.age}><td>{g.age}</td><td>{g.n}명</td><td>{g.show ? fmt1(avg(allScores(g.list))) : '-'}</td></tr>
+                <tr key={g.age}><td>{g.age}</td><td>{g.n}명</td><td>{g.show ? fmt1(groupAvg(g.list)) : '-'}</td></tr>
               ))}
+              {oldAgeCount > 0 && <tr><td>옛 연령대*</td><td>{oldAgeCount}명</td><td>-</td></tr>}
             </tbody>
           </table>
           <table className="report-table small">
@@ -348,7 +352,7 @@ export default function ReportTab({
             ))}
           </tbody>
         </table>
-        <p className="report-note">※ 익명 보호를 위해 응답자가 {MIN_GROUP}명 미만인 연령대는 점수를 「-」로 표시함 · 색: 진한 칸 4.5점 이상, 주황 칸 3.5점 미만</p>
+        <p className="report-note">※ 익명 보호를 위해 응답자가 {MIN_GROUP}명 미만인 연령대는 점수를 「-」로 표시함 · 색: 진한 칸 4.5점 이상, 주황 칸 3.5점 미만{oldAgeCount > 0 ? ` · *연령대 보기를 바꾸기(12/14) 전 값으로 답한 ${oldAgeCount}명은 연령대별 표에서 빠짐` : ''}</p>
     </>,
     <>
         <h3 className="report-h3">사. 지난 회차와 비교</h3>

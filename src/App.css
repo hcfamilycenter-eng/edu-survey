@@ -604,3 +604,19 @@ body .report-form .report-sign { font-size: 11pt; }
 .tag-pick ul { list-style: none; padding: 0; margin: 4px 0 0; }
 .tag-pick li { display: flex; justify-content: space-between; gap: 8px; align-items: center; padding: 3px 0; border-bottom: 1px dashed #e5e7eb; font-size: 14px; }
 @media (max-width: 760px) { .tag-pick-grid { grid-template-columns: 1fr; } }
+
+/* ===== 통계 탭 보완 (12/14) ===== */
+.warn-card { border: 1.5px solid #fdba74; background: #fff7ed; }
+.warn-card h3 { color: #9a3412; margin-bottom: 4px; }
+.warn-card ul { margin: 4px 0; padding-left: 20px; }
+.stats-legend { margin: 6px 0 0; font-size: 13px; }
+.stats-two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.stats-three { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+@media (max-width: 760px) { .stats-two, .stats-three { grid-template-columns: 1fr; } }
+.table-scroll { overflow-x: auto; }
+.stats-table th, .stats-table td { font-size: 14px; }
+.resp-list summary { cursor: pointer; font-weight: 700; font-size: 16px; }
+.resp-list .clip { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.reload-btn { margin-left: auto; align-self: center; }
+.tag-chip { display: inline-block; margin-left: 4px; padding: 0 8px; border-radius: 999px; background: #e0f2fe; color: #075985; font-size: 12px; }
+.same-n { color: #0f766e; }
