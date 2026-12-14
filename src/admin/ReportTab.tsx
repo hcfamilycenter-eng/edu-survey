@@ -26,9 +26,20 @@ function areaScores(responses: SurveyResponse[], ids: readonly string[]): number
 const numOrUndef = (v: string) => (v.trim() === '' ? undefined : Number(v));
 const numText = (v?: number) => (typeof v === 'number' ? String(v) : '');
 
+/** 결과보고서 그래프 색 (12/14 미리보기 A·B·C안) */
+export type ChartTheme = 'navy' | 'a' | 'b' | 'c';
+const AREA_COLORS = ['#2563eb', '#059669', '#ea580c', '#7c3aed'];
+function barColor(theme: ChartTheme, score: number, areaIdx: number): string | undefined {
+  if (theme === 'a') return '#0f9b8e';
+  if (theme === 'b') return AREA_COLORS[areaIdx] ?? '#64748b';
+  if (theme === 'c') return score >= 4.5 ? '#15803d' : score >= 4.0 ? '#4ade80' : score >= 3.5 ? '#facc15' : '#f97316';
+  return undefined;
+}
+
 export default function ReportTab({
-  cohort, responses, prev, onSaved,
+  cohort, responses, prev, onSaved, chartTheme = 'navy',
 }: {
+  chartTheme?: ChartTheme;
   cohort: Cohort;
   responses: SurveyResponse[];
   /** 같은 기관·과정의 바로 앞 회차와 그 응답 (없으면 null) */
@@ -255,7 +266,7 @@ export default function ReportTab({
         <h3 className="report-h3">다. 영역별 만족도</h3>
         <div className="area-row">
           <div className="report-chart area-chart">
-            <VBars items={areaRows.map((r) => ({ label: r.name, value: r.cnt ? r.a : 0, text: r.cnt ? fmt1(r.a) : '-' }))} max={5} />
+            <VBars items={areaRows.map((r, i) => ({ label: r.name, value: r.cnt ? r.a : 0, text: r.cnt ? fmt1(r.a) : '-', color: barColor(chartTheme, r.a, i) }))} max={5} />
           </div>
           <table className="report-table small area-table">
             <thead><tr><th className="q-name">영역</th><th className="q-name">포함 문항</th><th>평균</th><th>4~5점</th></tr></thead>
@@ -269,7 +280,7 @@ export default function ReportTab({
 
         <h3 className="report-h3">라. 문항별 만족도</h3>
         <div className="report-chart">
-          <VBars items={qRows.map((row) => ({ label: row.q.short, value: row.cnt ? row.a : 0, text: row.cnt ? fmt1(row.a) : '-' }))} max={5} />
+          <VBars items={qRows.map((row) => ({ label: row.q.short, value: row.cnt ? row.a : 0, text: row.cnt ? fmt1(row.a) : '-', color: barColor(chartTheme, row.a, AREAS.findIndex((ar) => ar.ids.includes(row.q.id))) }))} max={5} />
         </div>
         <table className="report-table small q-table">
           <thead>
