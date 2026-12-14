@@ -4,7 +4,7 @@ import { doc, updateDoc, serverTimestamp, Timestamp } from 'firebase/firestore';
 import VBars from '../components/VBars';
 import ErrorBox from '../components/ErrorBox';
 import { db } from '../lib/firebase';
-import { QUESTIONS } from '../config/questions';
+import { QUESTIONS, AGES, ATTENDS } from '../config/questions';
 import { avg, fmt1, rateText, todayText, allScores, topRate, nonEmpty, scoresOf } from '../lib/stats';
 import { adminError, type FriendlyError } from '../lib/errors';
 import type { Cohort, SurveyResponse } from '../lib/types';
@@ -55,6 +55,10 @@ export default function ReportTab({
   const nexts = nonEmpty(responses.map((r) => r.nextCourse)).slice(0, 3);
   const goods = nonEmpty(responses.map((r) => r.good)).slice(0, 4);
   const wishes = nonEmpty(responses.map((r) => r.wish)).slice(0, 4);
+  // 가장 높은·낮은 문항 (답한 사람이 있는 문항만)
+  const answered = qRows.filter((row) => row.cnt > 0);
+  const best = answered.length ? answered.reduce((a, b) => (b.a > a.a ? b : a)) : null;
+  const worst = answered.length ? answered.reduce((a, b) => (b.a < a.a ? b : a)) : null;
 
   return (
     <div>
@@ -63,20 +67,39 @@ export default function ReportTab({
         <button className="btn primary" onClick={() => window.print()}>인쇄 / PDF 저장</button>
       </div>
 
-      <div className="report-paper">
-        <h1 className="report-title">{cohort.course} 만족도 조사 결과보고</h1>
-        <table className="report-table">
+      <div className="report-paper report-form">
+        {/* 결재란 (12/14 일반 결과보고서 형식) */}
+        <table className="approval">
           <tbody>
-            <tr><th>사업명</th><td>{cohort.course} ({cohort.round})</td></tr>
-            <tr><th>기관</th><td>{cohort.org || '우리 기관'}</td></tr>
-            <tr><th>교육 기간</th><td>{cohort.start} ~ {cohort.end}</td></tr>
-            <tr><th>조사 방법</th><td>온라인 설문(카카오톡 링크), 익명</td></tr>
-            <tr><th>응답 수</th><td>{capText}</td></tr>
-            <tr><th>전체 만족도</th><td>{fmt1(overall)}점 / 5점</td></tr>
+            <tr><th rowSpan={2} className="approval-head">결<br />재</th><th>담당</th><th>팀장</th><th>센터장</th></tr>
+            <tr><td /><td /><td /></tr>
           </tbody>
         </table>
 
-        <h2 className="report-h">1. 문항별 결과</h2>
+        <h1 className="report-title">{cohort.course} 만족도 조사 결과보고서</h1>
+        <p className="report-sub">{cohort.org || '우리 기관'} · {cohort.round} · 작성일 {todayText()}</p>
+
+        <h2 className="report-h">1. 조사 개요</h2>
+        <table className="report-table form-table">
+          <tbody>
+            <tr><th>사업명</th><td>{cohort.course} ({cohort.round})</td><th>기관</th><td>{cohort.org || '우리 기관'}</td></tr>
+            <tr><th>교육 기간</th><td>{cohort.start} ~ {cohort.end}</td><th>조사 기간</th><td>{cohort.start} ~ {cohort.closeDate || cohort.end}</td></tr>
+            <tr><th>조사 방법</th><td>온라인 설문(카카오톡 링크), 익명</td><th>응답 수</th><td>{capText}</td></tr>
+          </tbody>
+        </table>
+
+        <h2 className="report-h">2. 조사 결과</h2>
+        <h3 className="report-h3">가. 전체 만족도</h3>
+        <div className="overall-row">
+          <div className="overall-box"><span className="overall-num">{fmt1(overall)}</span><span className="overall-unit">점 / 5점</span><span className="overall-cap">전체 평균</span></div>
+          <div className="overall-box"><span className="overall-num">{topRate(allScores(responses))}</span><span className="overall-unit">%</span><span className="overall-cap">만족 비율(4~5점)</span></div>
+          <p className="overall-text">
+            응답자 {n}명이 5점 척도 {QUESTIONS.length}문항에 답한 결과, 전체 평균은 <b>{fmt1(overall)}점</b>이에요.
+            {best && <> 가장 높은 문항은 <b>{best.q.short}({fmt1(best.a)}점)</b>{worst && worst !== best && <>, 가장 낮은 문항은 <b>{worst.q.short}({fmt1(worst.a)}점)</b></>}이에요.</>}
+          </p>
+        </div>
+
+        <h3 className="report-h3">나. 문항별 만족도</h3>
         <div className="report-two">
           <table className="report-table small">
             <thead><tr><th>문항</th><th>평균</th><th>4~5점 비율</th></tr></thead>
@@ -95,7 +118,15 @@ export default function ReportTab({
 
         {hasOld && <p className="report-note">※ ( )안 사람 수: 문항 보강(12/13) 전 응답은 새 문항에 답이 없어 답한 사람만으로 계산함</p>}
 
-        <h2 className="report-h">2. 이용자 의견</h2>
+        <h3 className="report-h3">다. 응답자 특성</h3>
+        <table className="report-table small trait-table">
+          <tbody>
+            <tr><th>연령대</th>{AGES.map((a) => <td key={a}>{a} {responses.filter((r) => r.age === a).length}명</td>)}</tr>
+            <tr><th>참여 정도</th>{ATTENDS.map((a) => <td key={a}>{a} {responses.filter((r) => r.attend === a).length}명</td>)}<td /><td /></tr>
+          </tbody>
+        </table>
+
+        <h2 className="report-h">3. 이용자 의견</h2>
         <div className="report-two">
           <div>
             <h4>좋았던 점</h4>
@@ -110,10 +141,11 @@ export default function ReportTab({
           <p className="report-next"><b>다음에 배우고 싶은 교육:</b> {nexts.join(' · ')}</p>
         )}
 
-        <h2 className="report-h">3. 담당자 의견</h2>
+        <h2 className="report-h">4. 종합 의견 및 개선 계획</h2>
+        <h3 className="report-h3">가. 담당자 의견</h3>
         <textarea className="report-text" placeholder="결과를 보고 느낀 점을 써 주세요." value={opinion} onChange={(e) => setOpinion(e.target.value)} />
 
-        <h2 className="report-h">4. 개선 계획</h2>
+        <h3 className="report-h3">나. 개선 계획</h3>
         <textarea className="report-text" placeholder="다음 회차에 바꿀 점을 써 주세요." value={plan} onChange={(e) => setPlan(e.target.value)} />
 
         <div className="btn-row save-row no-print">
@@ -126,7 +158,7 @@ export default function ReportTab({
         </div>
         <div className="no-print"><ErrorBox error={error} /></div>
 
-        <div className="report-sign">작성일 {todayText()} · 담당자 ____________ (인)</div>
+        <div className="report-sign">위와 같이 만족도 조사 결과를 보고합니다. &nbsp;{todayText()}<br />{cohort.org || '우리 기관'} 담당자 ____________ (인)</div>
       </div>
     </div>
   );
