@@ -2,10 +2,11 @@
 import { useEffect, useState } from 'react';
 import { signOut, onAuthStateChanged, type User } from 'firebase/auth';
 import {
-  collection, getDocs, query, where, orderBy, doc, updateDoc, writeBatch,
+  collection, getDocs, query, where, orderBy, doc, updateDoc, writeBatch, getCountFromServer,
 } from 'firebase/firestore';
 import { auth, db, IS_TEST } from '../lib/firebase';
-import { isOpen, closedReason } from '../lib/closing';
+import { isOpen, closedReason, ddayText } from '../lib/closing';
+import { groupAvg, fmt1, rateBase } from '../lib/stats';
 import { adminError, type FriendlyError } from '../lib/errors';
 import type { Cohort, SurveyResponse } from '../lib/types';
 import ErrorBox from '../components/ErrorBox';
@@ -34,8 +35,21 @@ export default function AdminPage() {
   const [busy, setBusy] = useState(false);
   // 결과보고서 「지난 회차와 비교」용: 같은 기관·같은 과정명의 바로 앞 회차와 그 응답
   const [prev, setPrev] = useState<{ cohort: Cohort; responses: SurveyResponse[] } | null>(null);
+  // 회차 목록 카드에 보일 회차별 응답 수 (12/14)
+  const [counts, setCounts] = useState<Record<string, number>>({});
+  const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => onAuthStateChanged(auth, (u) => setUser(u)), []);
+
+  // 「⋯」 메뉴: 바깥을 누르거나 Esc를 누르면 닫힘
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onDown = (e: MouseEvent) => { if (!(e.target as HTMLElement).closest('.more-wrap')) setMenuOpen(false); };
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setMenuOpen(false); };
+    document.addEventListener('mousedown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => { document.removeEventListener('mousedown', onDown); document.removeEventListener('keydown', onKey); };
+  }, [menuOpen]);
 
   // 브라우저 탭 제목: 관리 화면은 공통 이름, ④ 결과보고서를 볼 때는 그 회차 과정명 (PDF로 저장할 때 파일 이름이 됨)
   const titleCohort = cohorts.find((c) => c.id === selectedId);
@@ -51,6 +65,10 @@ export default function AdminPage() {
       const snap = await getDocs(query(collection(db, 'cohorts'), orderBy('createdAt', 'desc')));
       const list = snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<Cohort, 'id'>) }));
       setCohorts(list);
+      // 회차별 응답 수 (문서를 내려받지 않고 숫자만 셈)
+      Promise.all(list.map((c) => getCountFromServer(query(collection(db, 'responses'), where('cohortId', '==', c.id)))
+        .then((r) => [c.id, r.data().count] as const).catch(() => [c.id, -1] as const)))
+        .then((pairs) => setCounts(Object.fromEntries(pairs.filter(([, n]) => n >= 0))));
       if (selectAfter) setSelectedId(selectAfter);
       else if (!list.find((c) => c.id === selectedId)) setSelectedId(list[0]?.id ?? '');
     } catch (err) {
@@ -73,6 +91,7 @@ export default function AdminPage() {
     getDocs(query(collection(db, 'responses'), where('cohortId', '==', selectedId)))
       .then((snap) => {
         setResponses(snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<SurveyResponse, 'id'>) })));
+        setCounts((m) => ({ ...m, [selectedId]: snap.size }));
         const t = new Date();
         setReloadedAt(`${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}`);
       })
@@ -120,6 +139,20 @@ export default function AdminPage() {
     }
   }
 
+  // 시험 모드 끄기 (12/14 관리 화면 경고 띠에서)
+  async function setTestMode(c: Cohort, on: boolean) {
+    setBusy(true);
+    setLoadError(null);
+    try {
+      await updateDoc(doc(db, 'cohorts', c.id), { testMode: on });
+      patchCohort(c.id, { testMode: on });
+    } catch (err) {
+      setLoadError(adminError(err, '시험 모드 바꾸기를'));
+    } finally {
+      setBusy(false);
+    }
+  }
+
   // 회차 삭제 (응답도 함께)
   async function deleteCohort(c: Cohort) {
     setBusy(true);
@@ -145,6 +178,7 @@ export default function AdminPage() {
 
   const emptyMsg = <div className="card empty">아직 응답이 없어요. ① 탭에서 링크를 카톡으로 보내 보세요.</div>;
   const reason = cohort ? closedReason(cohort) : null;
+  const { base: kpiBase, label: kpiBaseLabel } = cohort ? rateBase(cohort.completed, cohort.capacity) : { base: 0, label: '' };
 
   return (
     <div className="admin">
@@ -171,6 +205,11 @@ export default function AdminPage() {
                 {isOpen(c) ? <span className="tag open">응답 받는 중</span> : <span className="tag closed">마감됨</span>}
               </div>
               <div className="cohort-sub">{c.round} · {c.start}</div>
+              <div className="cohort-meta">
+                <span>응답 <b>{counts[c.id] ?? '…'}</b>{c.capacity ? `/${c.capacity}` : ''}명</span>
+                <span className={'dday' + (isOpen(c) ? '' : ' off')}>{ddayText(c)}</span>
+                {c.testMode === true && <span className="mini-badge test">시험 모드</span>}
+              </div>
             </button>
           ))}
         </aside>
@@ -195,27 +234,57 @@ export default function AdminPage() {
             <div className="card empty">왼쪽에서 [+ 새 회차 만들기]를 눌러 회차를 만들어 주세요.</div>
           ) : (
             <>
+              {cohort.testMode === true && (
+                <div className="test-warn no-print" role="alert">
+                  <span>🧪 <b>시험 모드가 켜져 있어요.</b> 같은 휴대폰에서 여러 번 응답할 수 있어요. 시험이 끝나면 꼭 꺼 주세요.</span>
+                  <button className="btn small" disabled={busy} onClick={() => setTestMode(cohort, false)}>시험 모드 끄기</button>
+                </div>
+              )}
               <div className="main-head no-print">
                 <div className="head-row">
-                  <h2>{cohort.course} {cohort.round} · {cohort.start} ~ {cohort.end}</h2>
+                  <div className="head-titles">
+                    <h2>{cohort.course} <span className="head-round">{cohort.round}</span></h2>
+                    <div className="head-sub">
+                      {cohort.org && <span>{cohort.org}</span>}
+                      <span>교육 {cohort.start} ~ {cohort.end}</span>
+                      <span>{cohort.closeDate ? `설문 마감 ${cohort.closeDate} 밤 12시` : '설문 마감일 없음'}</span>
+                    </div>
+                    <div className="head-badges">
+                      {reason === null
+                        ? <span className="badge ok">● 응답 받는 중</span>
+                        : <span className="badge off">{reason === 'manual' ? '담당자가 마감함' : '마감일이 지나 마감됨'}</span>}
+                      {cohort.showLang === true && <span className="badge lang">🌐 모국어 표시</span>}
+                      {cohort.testMode === true && <span className="badge test">🧪 시험 모드</span>}
+                    </div>
+                  </div>
                   <div className="act">
                     <button className="btn small" onClick={() => setForm({ kind: 'edit', cohort })}>수정</button>
-                    <button className="btn small" onClick={() => setForm({ kind: 'copy', cohort })}>복제</button>
                     {reason ? (
                       <button className="btn small" disabled={busy} onClick={() => setClosed(cohort, false)}>다시 열기</button>
                     ) : (
                       <button className="btn small" disabled={busy} onClick={() => setClosed(cohort, true)}>마감하기</button>
                     )}
-                    <button className="btn small danger" onClick={() => setDeleteStep(1)}>삭제</button>
+                    <div className="more-wrap">
+                      <button className="btn small more-btn" aria-haspopup="menu" aria-expanded={menuOpen} aria-label="더보기" onClick={() => setMenuOpen((o) => !o)}>⋯</button>
+                      {menuOpen && (
+                        <div className="more-menu" role="menu" >
+                          <button role="menuitem" onClick={() => { setMenuOpen(false); setForm({ kind: 'copy', cohort }); }}>복제해서 새 회차 만들기</button>
+                          <button role="menuitem" className="danger-item" onClick={() => { setMenuOpen(false); setDeleteStep(1); }}>회차 삭제</button>
+                        </div>
+                      )}
+                    </div>
                   </div>
                 </div>
-                <p className="muted close-line">
-                  {cohort.closeDate ? `설문 마감: ${cohort.closeDate} 밤 12시` : '설문 마감일: 정하지 않음 (수정에서 정할 수 있어요)'}
-                  {' · '}
-                  {reason === 'manual' ? '담당자가 마감함' : reason === 'date' ? '마감일이 지나 마감됨' : '지금 응답 받는 중'}
-                  {' · '}모국어 표시 {cohort.showLang === true ? '켬' : '끔'}
-                  {cohort.testMode === true && <>{' · '}<b className="test-on">시험 모드 켬 (여러 번 응답 가능)</b></>}
-                </p>
+                <div className="kpi-strip">
+                  <div className="kpi"><span className="kpi-label">응답</span><span className="kpi-num">{responses.length}<small>{cohort.capacity ? ` / ${cohort.capacity}명` : '명'}</small></span></div>
+                  <div className="kpi">
+                    <span className="kpi-label">응답률</span>
+                    <span className="kpi-num">{kpiBase ? Math.round((responses.length / kpiBase) * 100) + '%' : '-'}</span>
+                    <span className="kpi-sub">{kpiBase ? kpiBaseLabel : '정원 없음'}</span>
+                  </div>
+                  <div className="kpi"><span className="kpi-label">설문 마감</span><span className={'kpi-num' + (reason ? ' off' : '')}>{ddayText(cohort)}</span></div>
+                  <div className="kpi"><span className="kpi-label">평균 만족도</span><span className="kpi-num">{responses.length ? fmt1(groupAvg(responses)) : '-'}<small>{responses.length ? ' / 5점' : ''}</small></span></div>
+                </div>
                 <div className="tabs">
                   {TABS.map((t, i) => (
                     <button key={t} className={'tab' + (tab === i + 1 ? ' active' : '')} onClick={() => setTab(i + 1)}>
@@ -229,7 +298,7 @@ export default function AdminPage() {
               </div>
 
               {tab === 1 && <LinkTab cohort={cohort} count={responses.length} />}
-              {tab === 2 && (responses.length === 0 ? emptyMsg : <StatsTab cohort={cohort} responses={responses} onDeleted={(id) => setResponses((list) => list.filter((r) => r.id !== id))} />)}
+              {tab === 2 && (responses.length === 0 ? emptyMsg : <StatsTab cohort={cohort} responses={responses} onDeleted={(id) => { setResponses((list) => list.filter((r) => r.id !== id)); setCounts((m) => ({ ...m, [cohort.id]: Math.max(0, (m[cohort.id] ?? 1) - 1) })); }} />)}
               {tab === 3 && (responses.length === 0 ? emptyMsg : <TextTab cohort={cohort} responses={responses} />)}
               {tab === 4 && (responses.length === 0 ? emptyMsg : (
                 <ReportTab key={cohort.id} cohort={cohort} responses={responses} prev={prev} onSaved={(p) => patchCohort(cohort.id, p)} />

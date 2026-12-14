@@ -36,3 +36,11 @@ export function closedReason(c: Cohort): 'manual' | 'date' | null {
 export function todayKST(now = new Date()): string {
   return new Date(now.getTime() + 9 * 3600000).toISOString().slice(0, 10);
 }
+
+/** 마감까지 남은 날 글자 (12/14 관리 화면 요약용): 「D-17」, 「오늘 마감」, 「마감됨」 */
+export function ddayText(c: Cohort): string {
+  if (!isOpen(c)) return '마감됨';
+  if (!c.closeDate) return '마감일 없음';
+  const days = Math.round((new Date(c.closeDate + 'T00:00:00+09:00').getTime() - new Date(todayKST() + 'T00:00:00+09:00').getTime()) / 86400000);
+  return days <= 0 ? '오늘 마감' : `D-${days}`;
+}
