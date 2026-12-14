@@ -259,7 +259,9 @@ export default function SurveyPage() {
             <Tr>{L?.q[q.id]}</Tr>
           </div>
           <div className="scale-row">
-            {SCALE.map((label, idx) => {
+            {/* 보기 순서: 매우 그렇다(5점)가 맨 위 (12/14 팀장 요청). 저장 값은 그대로 1~5점 */}
+            {[4, 3, 2, 1, 0].map((idx) => {
+              const label = SCALE[idx];
               const value = idx + 1;
               return (
                 <button
