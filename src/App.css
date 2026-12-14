@@ -662,3 +662,7 @@ body .report-form .report-sign { font-size: 11pt; }
 .toast { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); background: #0f172a; color: #fff; padding: 11px 20px; border-radius: 999px; font-size: 15px; font-weight: 600; box-shadow: 0 8px 24px rgba(0,0,0,0.25); z-index: 50; animation: toast-in 0.18s ease-out; }
 @keyframes toast-in { from { opacity: 0; transform: translate(-50%, 8px); } to { opacity: 1; transform: translate(-50%, 0); } }
 @media (prefers-reduced-motion: reduce) { .toast { animation: none; } }
+/* 좁은 창에서 링크 칸이 넘치지 않게 · 요약 숫자 줄바꿈 막기 (12/14) */
+.link-grid > * { min-width: 0; }
+.kpi-num { white-space: nowrap; }
+.kpi-num small { white-space: nowrap; }
