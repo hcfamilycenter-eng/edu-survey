@@ -191,6 +191,7 @@ export default function AdminPage() {
                   {cohort.closeDate ? `설문 마감: ${cohort.closeDate} 밤 12시` : '설문 마감일: 정하지 않음 (수정에서 정할 수 있어요)'}
                   {' · '}
                   {reason === 'manual' ? '담당자가 마감함' : reason === 'date' ? '마감일이 지나 마감됨' : '지금 응답 받는 중'}
+                  {' · '}모국어 표시 {cohort.showLang === true ? '켬' : '끔'}
                 </p>
                 <div className="tabs">
                   {TABS.map((t, i) => (

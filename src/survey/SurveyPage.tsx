@@ -4,7 +4,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { doc, getDoc, collection, addDoc, serverTimestamp } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import { QUESTIONS, SCALE, AGES, ATTENDS, CHANNELS } from '../config/questions';
-import { TRANSLATIONS, LANG_ORDER, SHOW_LANG, detectLang, type LangCode } from '../config/i18n';
+import { TRANSLATIONS, LANG_ORDER, detectLang, type LangCode } from '../config/i18n';
 import type { Cohort } from '../lib/types';
 import { isOpen } from '../lib/closing';
 import { surveyError, surveyLoadError, type FriendlyError } from '../lib/errors';
@@ -47,8 +47,8 @@ export default function SurveyPage() {
   const [error, setError] = useState<FriendlyError | string | null>(null);
   const [sending, setSending] = useState(false);
   const [loadErr, setLoadErr] = useState<FriendlyError | null>(null);
-  // 휴대폰 언어로 미리 골라 둠 (바꿀 수 있음)
-  const [lang, setLang] = useState<LangCode | ''>(() => (SHOW_LANG ? detectLang() : ''));
+  // 모국어 표시는 회차의 스위치(showLang)를 따름. 켜져 있으면 휴대폰 언어로 미리 골라 둠 (바꿀 수 있음)
+  const [lang, setLang] = useState<LangCode | ''>('');
   const L = lang ? TRANSLATIONS[lang] : null;
 
   useEffect(() => {
@@ -65,6 +65,7 @@ export default function SurveyPage() {
         }
         const c = { id: snap.id, ...(snap.data() as Omit<Cohort, 'id'>) };
         setCohort(c);
+        setLang(c.showLang === true ? detectLang() : '');
         // 같은 브라우저에서는 한 번만 응답
         if (localStorage.getItem('done_' + cohortId)) setStatus('done');
         else if (!isOpen(c)) setStatus('closed');
@@ -196,7 +197,7 @@ export default function SurveyPage() {
 
   return (
     <div className="survey-wrap">
-      {SHOW_LANG && (
+      {cohort.showLang === true && (
       <div className="lang-card">
         <div className="q-title">모국어를 고르세요<Tr>{L?.pick}</Tr></div>
         <div className="lang-row" role="group" aria-label="모국어 고르기">

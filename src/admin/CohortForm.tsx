@@ -7,6 +7,15 @@ import { adminError, type FriendlyError } from '../lib/errors';
 import ErrorBox from '../components/ErrorBox';
 import type { Cohort } from '../lib/types';
 
+/** 회차를 만들 때 고를 수 있는 연도 (12/14 팀장 지시: 2026년·2027년) */
+export const YEAR_OPTIONS = ['2026', '2027'];
+
+/** 「2026년 3기」 → { year: '2026', rest: '3기' } / 연도로 시작하지 않으면 year 빈칸 */
+function splitRound(round: string): { year: string; rest: string } {
+  const m = round.match(/^(\d{4})년\s*(.*)$/);
+  return m ? { year: m[1], rest: m[2] } : { year: '', rest: round };
+}
+
 export type FormMode =
   | { kind: 'new' }
   | { kind: 'edit'; cohort: Cohort; notice?: string }
@@ -19,7 +28,11 @@ export default function CohortForm({
   const isEdit = mode.kind === 'edit';
   const [org, setOrg] = useState(src?.org ?? '');
   const [course, setCourse] = useState(src?.course ?? '');
-  const [round, setRound] = useState(isEdit ? src!.round : '');
+  // 회차 이름 = 연도(고르기) + 나머지(예: 3기). 저장은 지금처럼 「2026년 3기」 한 칸
+  const initRound = isEdit ? splitRound(src!.round) : { year: todayKST().slice(0, 4), rest: '' };
+  const [year, setYear] = useState(initRound.year);
+  const [round, setRound] = useState(initRound.rest);
+  const [showLang, setShowLang] = useState(src?.showLang === true);
   const [start, setStart] = useState(isEdit ? src!.start : '');
   const [end, setEnd] = useState(isEdit ? src!.end : '');
   const [closeDate, setCloseDate] = useState(
@@ -59,7 +72,8 @@ export default function CohortForm({
     const data = {
       org: org.trim(),
       course: course.trim(),
-      round: round.trim(),
+      round: (year ? year + '년 ' : '') + round.trim(),
+      showLang,
       start,
       end,
       closeDate,
@@ -99,8 +113,15 @@ export default function CohortForm({
           <input placeholder="예: 정리수납 교육" value={course} onChange={(e) => setCourse(e.target.value)} />
         </div>
         <div>
-          <label>회차 이름 <span className="req">*</span></label>
-          <input placeholder="예: 2026년 3기" value={round} onChange={(e) => setRound(e.target.value)} />
+          <label>회차 <span className="req">*</span></label>
+          <div className="round-row">
+            <select aria-label="연도" value={year} onChange={(e) => setYear(e.target.value)}>
+              {YEAR_OPTIONS.map((y) => <option key={y} value={y}>{y}년</option>)}
+              {!YEAR_OPTIONS.includes(year) && <option value={year}>{year ? year + '년' : '연도 없음'}</option>}
+            </select>
+            <input placeholder="예: 3기" value={round} onChange={(e) => setRound(e.target.value)} />
+          </div>
+          <div className="hint">저장하면 「{(year ? year + '년 ' : '') + (round.trim() || '3기')}」로 보여요</div>
         </div>
         <div>
           <label>정원(명)</label>
@@ -124,6 +145,21 @@ export default function CohortForm({
           />
           <div className="hint">이 날 밤 12시까지 응답을 받아요 (처음엔 종료일 + {DEFAULT_CLOSE_DAYS}일로 채워져요)</div>
         </div>
+      </div>
+      <div className="lang-switch">
+        <label className="switch-label">
+          <input type="checkbox" role="switch" checked={showLang} onChange={(e) => setShowLang(e.target.checked)} />
+          <span className="switch-track" aria-hidden="true"><span className="switch-dot" /></span>
+          <span>
+            <b>모국어 표시</b> {showLang ? '켬' : '끔'}
+            <span className="hint block">
+              {showLang
+                ? '응답 화면 위에서 언어를 고를 수 있어요 (휴대폰 언어로 미리 골라져요). 한국어 아래에 모국어가 함께 보여요.'
+                : '응답 화면이 한국어로만 보여요.'}
+              {' '}고른 언어는 응답에 기록하지 않아요.
+            </span>
+          </span>
+        </label>
       </div>
       <ErrorBox error={error} />
       <div className="btn-row">

@@ -22,6 +22,8 @@ export interface Cohort {
   closeAt?: Timestamp;
   /** 담당자가 「마감하기」를 눌렀는지 */
   closed?: boolean;
+  /** 모국어 표시 켬/끔 (12/14) — 켜면 응답 화면에서 언어를 고를 수 있음. 없거나 false면 한국어만. 응답에는 언어를 기록하지 않음 */
+  showLang?: boolean;
   /** 결과보고서 — 담당자 의견 */
   reportOpinion?: string;
   /** 결과보고서 — 개선 계획 */
