@@ -450,11 +450,11 @@ input:focus, textarea:focus { outline: 2px solid var(--mint); outline-offset: 1p
 
 /* ===== 결과보고서 — 일반 결과보고서 형식 (12/14) ===== */
 .report-form { position: relative; }
-.approval { position: absolute; top: 16mm; right: 15mm; border-collapse: collapse; font-size: 12px; }
+.approval { margin: 0 0 6px auto; border-collapse: collapse; font-size: 12px; }
 .approval th, .approval td { border: 1px solid #334155; text-align: center; padding: 3px 0; width: 58px; font-weight: 600; }
 .approval td { height: 42px; }
 .approval .approval-head { width: 22px; background: #f1f5f9; line-height: 1.5; }
-.report-form .report-title { margin-top: 78px; font-size: 24px; color: var(--ink, #0f172a); letter-spacing: 0.02em; }
+.report-form .report-title { margin-top: 6px; font-size: 24px; color: var(--ink, #0f172a); letter-spacing: 0.02em; }
 .report-sub { text-align: center; color: #64748b; font-size: 13px; margin: -8px 0 10px; }
 .report-form .report-h { border-left: 4px solid var(--navy, #0f2a44); padding-left: 8px; color: var(--ink, #0f172a); }
 .report-h3 { font-size: 14px; margin: 10px 0 6px; color: #334155; }
@@ -469,10 +469,10 @@ input:focus, textarea:focus { outline: 2px solid var(--mint); outline-offset: 1p
 .trait-table td { text-align: center; }
 .report-form .report-sign { text-align: right; line-height: 1.8; }
 @media print {
-  .approval { top: 0; right: 0; font-size: 10px; }
+  .approval { font-size: 10px; margin-bottom: 2px; }
   .approval th, .approval td { width: 46px; padding: 1px 0; }
   .approval td { height: 30px; }
-  .report-form .report-title { margin-top: 58px; font-size: 19px; margin-bottom: 4px; }
+  .report-form .report-title { margin-top: 2px; font-size: 19px; margin-bottom: 4px; }
   .report-form .report-h { margin: 8px 0 4px; font-size: 13px; }
   .report-form .report-table th, .report-form .report-table td { padding: 2px 6px; }
   .report-form .report-table.small th, .report-form .report-table.small td { font-size: 10px; padding: 1px 6px; }
@@ -481,7 +481,7 @@ input:focus, textarea:focus { outline: 2px solid var(--mint); outline-offset: 1p
   .report-form .report-two ul { font-size: 10.5px; }
   .report-form .report-two h4 { margin-bottom: 2px; }
   .report-form .report-next { font-size: 10.5px; margin-top: 4px; }
-  .report-sub { font-size: 10px; margin-bottom: 6px; }
+  .report-sub { font-size: 10px; margin: 3px 0 6px; }
   .report-h3 { font-size: 11px; margin: 6px 0 4px; }
   .overall-box { width: 100px; padding: 4px; }
   .overall-num { font-size: 18px; }
