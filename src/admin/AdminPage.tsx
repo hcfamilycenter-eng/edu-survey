@@ -32,6 +32,8 @@ export default function AdminPage() {
   const [loadError, setLoadError] = useState<FriendlyError | null>(null);
   const [deleteStep, setDeleteStep] = useState<0 | 1 | 2>(0);
   const [busy, setBusy] = useState(false);
+  // 결과보고서 「지난 회차와 비교」용: 같은 기관·같은 과정명의 바로 앞 회차와 그 응답
+  const [prev, setPrev] = useState<{ cohort: Cohort; responses: SurveyResponse[] } | null>(null);
 
   useEffect(() => onAuthStateChanged(auth, (u) => setUser(u)), []);
 
@@ -69,6 +71,19 @@ export default function AdminPage() {
       .then((snap) => setResponses(snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<SurveyResponse, 'id'>) }))))
       .catch((err) => setLoadError(adminError(err, '응답을 불러오')));
   }, [user, selectedId]);
+
+  useEffect(() => {
+    setPrev(null);
+    const cur = cohorts.find((c) => c.id === selectedId);
+    if (!user || !cur || tab !== 4) return;
+    const before = cohorts
+      .filter((c) => c.id !== cur.id && c.course === cur.course && (c.org || '') === (cur.org || '') && c.start < cur.start)
+      .sort((a, b) => (a.start < b.start ? 1 : -1))[0];
+    if (!before) return;
+    getDocs(query(collection(db, 'responses'), where('cohortId', '==', before.id)))
+      .then((snap) => setPrev({ cohort: before, responses: snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<SurveyResponse, 'id'>) })) }))
+      .catch(() => setPrev(null));
+  }, [user, selectedId, tab, cohorts]);
 
   if (user === undefined) return <p className="center-msg">불러오는 중…</p>;
   if (!user) return <LoginPage />;
@@ -207,7 +222,7 @@ export default function AdminPage() {
               {tab === 2 && (responses.length === 0 ? emptyMsg : <StatsTab cohort={cohort} responses={responses} />)}
               {tab === 3 && (responses.length === 0 ? emptyMsg : <TextTab responses={responses} />)}
               {tab === 4 && (responses.length === 0 ? emptyMsg : (
-                <ReportTab key={cohort.id} cohort={cohort} responses={responses} onSaved={(p) => patchCohort(cohort.id, p)} />
+                <ReportTab key={cohort.id} cohort={cohort} responses={responses} prev={prev} onSaved={(p) => patchCohort(cohort.id, p)} />
               ))}
             </>
           )}

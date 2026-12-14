@@ -30,6 +30,19 @@ export interface Cohort {
   reportOpinion?: string;
   /** 결과보고서 — 개선 계획 */
   reportPlan?: string;
+  /** 결과보고서 — 지난 회차 개선 계획 이행(이번 회차에 반영한 내용) (12/14) */
+  reportFollowup?: string;
+  /** 결과보고서 — 성과지표 목표 (12/14): 목표 만족도(점), 목표 만족 비율(%) */
+  targetScore?: number;
+  targetRate?: number;
+  /** 결과보고서 — 교육 운영 정보 (12/14) */
+  sessions?: number;
+  hours?: number;
+  instructor?: string;
+  completed?: number;
+  /** 결과보고서 — 주관식 주제 묶기 (응답 id → 주제) (12/14) */
+  goodTags?: Record<string, string>;
+  wishTags?: Record<string, string>;
   /** 결과보고서 의견을 저장한 시각 */
   reportSavedAt?: Timestamp;
 }

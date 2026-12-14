@@ -504,3 +504,37 @@ input:focus, textarea:focus { outline: 2px solid var(--mint); outline-offset: 1p
   .report-form .report-text { min-height: 80px; font-size: 11.5px; }
   .report-form .report-sign { margin-top: 14px; line-height: 1.7; font-size: 12px; }
 }
+
+/* ===== 결과보고서 1~7 추가 (12/14) ===== */
+.report-input { margin-bottom: 14px; }
+.report-input h3 { margin: 0 0 6px; }
+.input-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px 14px; }
+@media (max-width: 760px) { .input-grid { grid-template-columns: 1fr 1fr; } }
+.caution-box { margin-top: 10px; background: #f8fafc; border: 1px solid #cbd5e1; border-left: 4px solid #94a3b8; border-radius: 6px; padding: 8px 12px; font-size: 13px; }
+.caution-box ul { margin: 4px 0 0; padding-left: 18px; }
+.kpi-table td, .kpi-table th, .cmp-table td, .cmp-table th, .topic-table td, .topic-table th { text-align: center; }
+.kpi-table .q-name, .cmp-table .q-name, .topic-table .q-name, .area-table .q-name { text-align: left; }
+.pill-ok, .pill-no { display: inline-block; border-radius: 999px; padding: 1px 12px; font-weight: 700; font-size: 12px; }
+.pill-ok { background: #dcfce7; color: #166534; }
+.pill-no { background: #fee2e2; color: #991b1b; }
+.area-row { display: grid; grid-template-columns: 0.8fr 1.2fr; gap: 14px; align-items: center; }
+.area-chart .vbars { height: 150px; }
+.area-chart .vbar-label { height: 1.3em; }
+.cmp-table .up { color: #166534; font-weight: 700; }
+.cmp-table .down { color: #b91c1c; font-weight: 700; }
+.report-empty { color: #64748b; font-size: 13px; margin: 2px 0 6px; }
+.opinion-list li { margin-bottom: 3px; }
+.tag-select { margin-left: 4px; font: inherit; font-size: 12px; padding: 1px 4px; border: 1px solid var(--line, #dce7ec); border-radius: 6px; background: #fff; }
+.tag-print { display: none; color: #64748b; font-size: 0.9em; }
+.small-note { font-weight: normal; font-size: 12px; }
+.prev-plan { background: #f8fafc; border: 1px dashed #94a3b8; border-radius: 6px; padding: 6px 10px; font-size: 13px; margin-bottom: 6px; }
+.prev-plan p { margin: 2px 0 0; white-space: pre-wrap; }
+@media print {
+  .caution-box { font-size: 10.5px; padding: 5px 9px; }
+  .pill-ok, .pill-no { font-size: 10px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .area-chart .vbars { height: 120px; }
+  .area-row, .kpi-table, .cmp-table, .topic-table, .prev-plan { break-inside: avoid; }
+  .tag-print { display: inline; }
+  .report-empty, .prev-plan { font-size: 11px; }
+  .report-form .report-text { min-height: 64px; }
+}
