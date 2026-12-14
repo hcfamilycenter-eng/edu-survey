@@ -666,3 +666,9 @@ body .report-form .report-sign { font-size: 11pt; }
 .link-grid > * { min-width: 0; }
 .kpi-num { white-space: nowrap; }
 .kpi-num small { white-space: nowrap; }
+/* 응답 실시간 반영 표시 (12/14) */
+.reload-btn.live-on { border-color: #86efac; color: #166534; background: #f0fdf4; }
+.reload-btn.live-off { border-color: #fca5a5; color: #b91c1c; }
+.live-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #22c55e; margin-right: 6px; vertical-align: middle; animation: live-pulse 1.6s ease-in-out infinite; }
+@keyframes live-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+@media (prefers-reduced-motion: reduce) { .live-dot { animation: none; } }

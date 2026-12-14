@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import { signOut, onAuthStateChanged, type User } from 'firebase/auth';
 import {
-  collection, getDocs, query, where, orderBy, doc, updateDoc, writeBatch, getCountFromServer,
+  collection, getDocs, query, where, orderBy, doc, updateDoc, writeBatch, getCountFromServer, onSnapshot,
 } from 'firebase/firestore';
 import { auth, db, IS_TEST } from '../lib/firebase';
 import { isOpen, closedReason, ddayText } from '../lib/closing';
@@ -81,21 +81,30 @@ export default function AdminPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user]);
 
-  // ⑩ 응답 새로 불러오기 (12/14) — 숫자를 올리면 응답을 다시 읽어요
+  // 응답 실시간 반영 (12/14) — 고른 회차의 응답을 계속 지켜보고, 새 응답·지운 응답이 바로 화면에 반영돼요.
+  // 연결이 끊기면 [다시 연결]로 다시 지켜봐요(reloadKey).
   const [reloadKey, setReloadKey] = useState(0);
   const [reloadedAt, setReloadedAt] = useState('');
+  const [live, setLive] = useState<'on' | 'off' | 'wait'>('wait');
   useEffect(() => {
     if (!user || !selectedId) return;
     setResponses([]);
     setLoadError(null);
-    getDocs(query(collection(db, 'responses'), where('cohortId', '==', selectedId)))
-      .then((snap) => {
+    setLive('wait');
+    const unsub = onSnapshot(
+      query(collection(db, 'responses'), where('cohortId', '==', selectedId)),
+      (snap) => {
+        // 서버에 저장되기 전(이 화면에서 방금 지운 것 등)의 중간 상태는 건너뜀
+        if (snap.metadata.hasPendingWrites) return;
         setResponses(snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<SurveyResponse, 'id'>) })));
         setCounts((m) => ({ ...m, [selectedId]: snap.size }));
+        setLive('on');
         const t = new Date();
         setReloadedAt(`${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}`);
-      })
-      .catch((err) => setLoadError(adminError(err, '응답을 불러오')));
+      },
+      (err) => { setLive('off'); setLoadError(adminError(err, '응답을 불러오')); },
+    );
+    return () => unsub();
   }, [user, selectedId, reloadKey]);
 
   useEffect(() => {
@@ -291,8 +300,13 @@ export default function AdminPage() {
                       {t}
                     </button>
                   ))}
-                  <button className="btn small reload-btn" onClick={() => setReloadKey((k) => k + 1)} title="다른 휴대폰에서 들어온 응답까지 다시 읽어요">
-                    ↻ 응답 새로 불러오기{reloadedAt && <span className="muted"> · {reloadedAt}</span>}
+                  <button
+                    className={'btn small reload-btn live-' + live}
+                    onClick={() => setReloadKey((k) => k + 1)}
+                    title={live === 'on' ? '새 응답이 들어오면 새로 고침 없이 바로 반영돼요' : '눌러서 다시 연결해요'}
+                  >
+                    {live === 'on' ? <><span className="live-dot" aria-hidden="true" />실시간 반영 중</> : live === 'wait' ? '연결 중…' : '↻ 다시 연결'}
+                    {live === 'on' && reloadedAt && <span className="muted"> · {reloadedAt} 갱신</span>}
                   </button>
                 </div>
               </div>
